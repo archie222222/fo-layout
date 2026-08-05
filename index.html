@@ -184,12 +184,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
 input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
 input[type=color]::-moz-color-swatch{border:0;border-radius:2px}
 
-/* twinkle */
-@keyframes tw{0%,100%{opacity:var(--lo,0.4)}46%{opacity:1}}
-#canvas g.tw{
-  animation-name:tw;animation-iteration-count:infinite;
-  animation-timing-function:ease-in-out;
-}
+/* twinkle keyframes are generated into #twCSS at render time */
 
 /* fibre rows */
 .fib{display:flex;align-items:center;gap:9px;margin-bottom:8px}
@@ -206,7 +201,7 @@ input[type=color]::-moz-color-swatch{border:0;border-radius:2px}
 #canvasHost{flex:1;position:relative;overflow:hidden}
 #canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
 #canvas.drag{cursor:grabbing}
-body.sheet #canvasHost{background:#4a4f57}
+
 
 .overlay{position:absolute;left:14px;top:14px;display:flex;gap:7px;z-index:4}
 .overlay .btn{background:rgba(22,29,40,.86);backdrop-filter:blur(6px)}
@@ -259,6 +254,7 @@ body.present header{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style id="twCSS"></style>
 </head>
 <body>
 
@@ -269,8 +265,10 @@ body.present header{display:none}
   </div>
 
   <div class="seg" role="group" aria-label="View mode">
-    <button id="modeNight" aria-pressed="true">Night preview</button>
-    <button id="modeSheet" aria-pressed="false">Drawing sheet</button>
+    <button id="modeNight" aria-pressed="true">Night</button>
+    <button id="modeAfternoon" aria-pressed="false">Afternoon</button>
+    <button id="modeDay" aria-pressed="false">Day</button>
+    <button id="modeSheet" aria-pressed="false">Drawing</button>
   </div>
 
   <label class="tgl">
@@ -359,13 +357,23 @@ body.present header{display:none}
   </div>
 
   <div class="grp">
+    <h2>Figure for scale</h2>
+    <label class="tgl"><input type="checkbox" id="showFigure" checked><span class="track"></span><span>Show the figure</span></label>
+    <div class="row" style="margin-top:12px"><label for="figH">Height</label><input class="num" type="number" id="figH" value="1650" min="300" step="10"><span class="unit">mm</span></div>
+    <div class="row"><label for="figX">Position across</label><input class="num" type="number" id="figX" value="2850" step="50"><span class="unit">mm</span></div>
+    <div class="row"><label for="figY">Standing on</label><input class="num" type="number" id="figY" value="1227.7" step="10"><span class="unit">mm</span></div>
+    <p class="hint">Levels are measured from the same origin as the panels. The figure stands at 1227.7, level with the base of P3. Other panel bases are P6 at 0, P5 at 339, P4 at 1099, P2 at 1780 and P1 at 1945. The figure carries through to the PDF and SVG, where it sits on its own layer so it can be removed.</p>
+  </div>
+
+  <div class="grp">
     <h2>Twinkle</h2>
     <label class="tgl"><input type="checkbox" id="twinkle" checked><span class="track"></span><span>Animate the stars</span></label>
     <div class="row" style="margin-top:12px"><label for="twSpeed">Speed</label><b id="twSpeedVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">1.0x</b></div>
     <input type="range" id="twSpeed" min="0.15" max="3" step="0.05" value="1" style="width:100%">
-    <div class="row" style="margin-top:10px"><label for="twDepth">Depth</label><b id="twDepthVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.55</b></div>
-    <input type="range" id="twDepth" min="0" max="0.95" step="0.05" value="0.55" style="width:100%">
-    <p class="hint">Stars are split into randomised groups, each fading on its own period and phase, so nothing pulses in unison. Depth sets how far a star dims at the bottom of its cycle. Only shown in night preview, and it respects the reduced motion setting.</p>
+    <div class="row" style="margin-top:10px"><label for="twDepth">Depth</label><b id="twDepthVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.70</b></div>
+    <input type="range" id="twDepth" min="0.05" max="0.95" step="0.05" value="0.7" style="width:100%">
+    <p class="hint">Stars are split into randomised groups, each fading on its own period and phase, so nothing pulses in unison. The halo swings further than the core, which is how real scintillation reads. Only shown in night preview.</p>
+    <p class="hint">Nothing moving? Check the reduced motion setting on your machine. Windows: Settings, Accessibility, Visual effects, Animation effects. macOS: System Settings, Accessibility, Display, Reduce motion. This page honours it.</p>
   </div>
 
   <div class="grp">
@@ -443,6 +451,45 @@ const FIBRES = [
   { d: 2.00, color: '#ef5350' }
 ];
 
+/* Night is the system running in the dark. Afternoon is warm ambient light
+   washing it back. Day is the panel read as a material with the fibres off,
+   which is what the client sees for most of the day. */
+const THEMES = {
+  night: { host: '#0a0e14', bg: '#080b10', panel: '#11151d', edge: '#2f3b4c',
+    ink: '#5f7288', figure: '#38455a', lit: true, glow: 1, twinkle: true },
+  afternoon: { host: '#201811', bg: '#221a13', panel: '#342a20', edge: '#5b4a38',
+    ink: '#a08b73', figure: '#4e4033', lit: true, glow: 0.45, twinkle: true },
+  day: { host: '#9ba1a7', bg: '#aeb3b8', panel: '#d9d5ce', edge: '#8a857d',
+    ink: '#55514b', figure: '#9c968d', dot: '#8b857c', lit: false, glow: 0, twinkle: false },
+  sheet: { host: '#4a4f57', bg: '#ffffff', panel: '#ffffff', edge: '#1a1a1a',
+    ink: '#333333', figure: '#d2d2d2', dot: '#111111', lit: false, glow: 0, twinkle: false }
+};
+
+/* silhouette in a unit box, x centred on zero, y from 0 at the crown to
+   1 at the sole. At 1650 tall this gives 372 shoulders, 336 hips, 211 head. */
+const FIG = {
+  head: { cx: 0, cy: 0.062, rx: 0.049, ry: 0.064 },
+  torso: [[-0.038, 0.112], [-0.113, 0.156], [-0.108, 0.288], [-0.078, 0.396],
+  [-0.092, 0.452], [-0.102, 0.518], [0.102, 0.518], [0.092, 0.452],
+  [0.078, 0.396], [0.108, 0.288], [0.113, 0.156], [0.038, 0.112]],
+  arm: [[-0.115, 0.154], [-0.137, 0.288], [-0.136, 0.430], [-0.128, 0.538],
+  [-0.122, 0.572], [-0.098, 0.572], [-0.096, 0.536], [-0.104, 0.430],
+  [-0.106, 0.288], [-0.088, 0.170]],
+  leg: [[-0.100, 0.508], [-0.102, 0.660], [-0.089, 0.845], [-0.083, 0.958],
+  [-0.091, 0.986], [-0.091, 1.000], [-0.014, 1.000], [-0.030, 0.982],
+  [-0.033, 0.845], [-0.017, 0.660], [-0.010, 0.508]]
+};
+
+function figureShapes() {
+  const head = [];
+  for (let i = 0; i < 22; i++) {
+    const a = i / 22 * Math.PI * 2;
+    head.push([FIG.head.cx + Math.cos(a) * FIG.head.rx, FIG.head.cy + Math.sin(a) * FIG.head.ry]);
+  }
+  const mir = p => p.map(v => [-v[0], v[1]]);
+  return [head, FIG.torso, FIG.arm, mir(FIG.arm), FIG.leg, mir(FIG.leg)];
+}
+
 function clonePanels(src) {
   return src.map(p => ({
     name: p.name, x: p.x, y: p.y, w: p.w, h: p.h,
@@ -466,8 +513,12 @@ const S = {
   glowColor: '#ffd9a0',
   twinkle: true,
   twSpeed: 1,
-  twDepth: 0.55,
+  twDepth: 0.7,
   showDims: true,
+  showFigure: true,
+  figH: 1650,
+  figX: 2850,
+  figY: 1227.7,
   showSizes: false,
   trueScale: false,
   mode: 'night',
@@ -747,7 +798,36 @@ function twinkleTiming() {
   return out;
 }
 
+/* plain literal keyframes, one pair per bucket. No custom properties and no
+   split between stylesheet and inline style, so there is nothing for a
+   browser to quietly ignore. The halo dips further than the core. */
+function twinkleCSS(timing) {
+  const loGlow = clamp(1 - S.twDepth, 0, 1);
+  const loCore = clamp(1 - S.twDepth * 0.6, 0, 1);
+  let css = '';
+  timing.forEach((t, i) => {
+    const d = t.dur.toFixed(2), dl = t.delay.toFixed(2);
+    css += '@keyframes fotg' + i + '{0%,100%{opacity:' + loGlow.toFixed(3) + '}46%{opacity:1}}\n' +
+      '@keyframes fotc' + i + '{0%,100%{opacity:' + loCore.toFixed(3) + '}46%{opacity:1}}\n' +
+      '.fotg' + i + '{animation:fotg' + i + ' ' + d + 's ease-in-out ' + dl + 's infinite}\n' +
+      '.fotc' + i + '{animation:fotc' + i + ' ' + d + 's ease-in-out ' + dl + 's infinite}\n';
+  });
+  return css;
+}
+
 function dotRadius(fi) { return FIBRES[fi].d / 2 * S.dotScale; }
+
+/* the figure is drawn in the unit box and placed with a single transform,
+   each part a separate path so overlapping windings cannot punch holes */
+function figureSVG(flip, ox, fill) {
+  if (!S.showFigure || S.figH <= 0) return '';
+  const x = ox + S.figX, top = flip(S.figY + S.figH);
+  let s = '<g transform="translate(' + x.toFixed(1) + ' ' + top.toFixed(1) + ') scale(' + S.figH + ')" fill="' + fill + '">';
+  figureShapes().forEach(poly => {
+    s += '<path d="' + poly.map((v, i) => (i ? 'L' : 'M') + v[0].toFixed(4) + ' ' + v[1].toFixed(4)).join(' ') + 'Z"/>';
+  });
+  return s + '</g>';
+}
 
 function panelPath(p, flip, ox) {
   let d = '';
@@ -760,13 +840,14 @@ function panelPath(p, flip, ox) {
 function renderCanvas() {
   const r = host.getBoundingClientRect();
   const g = stats.g;
-  const night = S.mode === 'night';
+  const T = THEMES[S.mode] || THEMES.night;
   const W = Math.max(1, r.width), H = Math.max(1, r.height);
   const flip = y => g.wallH - y;
   const ts = g.wallH / 65;
+  host.style.background = T.host;
 
   let defs = '';
-  if (night && S.glow > 0) {
+  if (T.lit && S.glow * T.glow > 0) {
     [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
       defs += '<radialGradient id="gl' + i + '">' +
         '<stop offset="0" stop-color="' + c + '" stop-opacity="0.7"/>' +
@@ -776,20 +857,26 @@ function renderCanvas() {
   }
 
   let s = '<rect x="' + (-g.wallW) + '" y="' + (-g.wallH) + '" width="' + (g.wallW * 3) +
-    '" height="' + (g.wallH * 3) + '" fill="' + (night ? '#080b10' : '#ffffff') + '"/>';
+    '" height="' + (g.wallH * 3) + '" fill="' + T.bg + '"/>';
 
   g.panels.forEach(p => {
-    s += '<path d="' + panelPath(p, flip, 0) + '" fill="' + (night ? '#11151d' : '#ffffff') +
-      '" stroke="' + (night ? '#2f3b4c' : '#1a1a1a') + '" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+    s += '<path d="' + panelPath(p, flip, 0) + '" fill="' + T.panel +
+      '" stroke="' + T.edge + '" stroke-width="1" vector-effect="non-scaling-stroke"/>';
   });
 
-  const tw = night && S.twinkle;
+  const tw = T.twinkle && S.twinkle;
   const timing = tw ? twinkleTiming() : null;
-  const lo = (1 - S.twDepth).toFixed(2);
-  s += dotMarkup(flip, night, tw, timing, lo);
+  $('twCSS').textContent = tw ? twinkleCSS(timing) : '';
+  s += dotMarkup(flip, T, tw);
+  s += figureSVG(flip, 0, T.figure);
 
   if (S.showDims) {
-    const c = night ? '#5f7288' : '#333333';
+    const c = T.ink;
+    if (S.showFigure && S.figH > 0) {
+      s += '<text x="' + S.figX + '" y="' + (flip(S.figY) + ts * 1.5) + '" fill="' + c +
+        '" font-family="IBM Plex Mono, monospace" font-size="' + ts * 0.82 + '" text-anchor="middle">' +
+        fmt(S.figH) + '</text>';
+    }
     g.panels.forEach(p => {
       s += '<text x="' + (p.x + p.w / 2) + '" y="' + (flip(p.y) + ts * 1.9) + '" fill="' + c +
         '" font-family="IBM Plex Mono, monospace" font-size="' + ts + '" text-anchor="middle">' + esc(p.name) + '</text>';
@@ -807,7 +894,8 @@ function renderCanvas() {
 
 /* dots grouped by twinkle bucket, then by fibre size so the fill can sit
    on the group rather than on every circle */
-function dotMarkup(flip, night, tw, timing, lo) {
+function dotMarkup(flip, T, tw) {
+  const gm = S.glow * T.glow;
   const nb = tw ? BUCKETS : 1;
   const buckets = [];
   for (let i = 0; i < nb; i++) buckets.push([[], [], [], []]);
@@ -824,25 +912,21 @@ function dotMarkup(flip, night, tw, timing, lo) {
 
   let s = '';
   buckets.forEach((byFibre, bi) => {
-    let inner = '';
-    if (night && S.glow > 0) {
+    let halo = '', core = '';
+    if (T.lit && gm > 0) {
       byFibre.forEach((list, fi) => {
         if (!list.length) return;
-        inner += '<g fill="url(#gl' + (S.showSizes ? fi + 1 : 0) + ')">' +
-          circles(list, dotRadius(fi) * (1 + S.glow)) + '</g>';
+        halo += '<g fill="url(#gl' + (S.showSizes ? fi + 1 : 0) + ')">' +
+          circles(list, dotRadius(fi) * (1 + gm)) + '</g>';
       });
     }
     byFibre.forEach((list, fi) => {
       if (!list.length) return;
-      const core = night ? (S.showSizes ? FIBRES[fi].color : S.starColor)
-        : (S.showSizes ? FIBRES[fi].color : '#111111');
-      inner += '<g data-fo="' + FIBRES[fi].d + '" fill="' + core + '">' + circles(list, dotRadius(fi)) + '</g>';
+      const fill = S.showSizes ? FIBRES[fi].color : (T.lit ? S.starColor : T.dot);
+      core += '<g data-fo="' + FIBRES[fi].d + '" fill="' + fill + '">' + circles(list, dotRadius(fi)) + '</g>';
     });
-    if (!inner) return;
-    s += tw
-      ? '<g class="tw" style="--lo:' + lo + ';animation-duration:' + timing[bi].dur.toFixed(2) +
-      's;animation-delay:' + timing[bi].delay.toFixed(2) + 's">' + inner + '</g>'
-      : '<g>' + inner + '</g>';
+    if (halo) s += tw ? '<g class="fotg' + bi + '">' + halo + '</g>' : '<g>' + halo + '</g>';
+    if (core) s += tw ? '<g class="fotc' + bi + '">' + core + '</g>' : '<g>' + core + '</g>';
   });
   return s;
 }
@@ -1059,6 +1143,8 @@ function buildSVG() {
   s += '<g id="Panels" fill="none" stroke="#000000" stroke-width="1">\n';
   g.panels.forEach(p => { s += '  <path d="' + panelPath(p, flip, pad) + '"/>\n'; });
   s += '</g>\n';
+  const fig = figureSVG(flip, pad, '#cfcfcf');
+  if (fig) s += '<g id="Scale-figure">' + fig + '</g>\n';
   FIBRES.forEach((f, fi) => {
     const list = dots.filter(d => d.f === fi);
     if (!list.length) return;
@@ -1077,35 +1163,37 @@ function buildPreviewSVG() {
   const pad = 400;
   const W = g.wallW + pad * 2, H = g.wallH + pad * 2;
   const flip = y => pad + (g.wallH - y);
-  const timing = S.twinkle ? twinkleTiming() : null;
-  const lo = (1 - S.twDepth).toFixed(2);
+  const T = THEMES[S.mode] || THEMES.night;
+  const timing = T.twinkle && S.twinkle ? twinkleTiming() : null;
 
   let s = '<?xml version="1.0" encoding="UTF-8"?>\n';
   s += '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '">\n';
-  s += '<style>\n@keyframes tw{0%,100%{opacity:var(--lo,0.4)}46%{opacity:1}}\n' +
-    'g.tw{animation-name:tw;animation-iteration-count:infinite;animation-timing-function:ease-in-out}\n' +
-    '@media (prefers-reduced-motion:reduce){g.tw{animation:none}}\n</style>\n';
+  if (timing) {
+    s += '<style>\n' + twinkleCSS(timing) +
+      '@media (prefers-reduced-motion:reduce){[class^="fot"]{animation:none}}\n</style>\n';
+  }
   s += '<defs>';
-  [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
+  if (T.lit) [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
     s += '<radialGradient id="gl' + i + '">' +
       '<stop offset="0" stop-color="' + c + '" stop-opacity="0.7"/>' +
       '<stop offset="0.35" stop-color="' + c + '" stop-opacity="0.2"/>' +
       '<stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
   });
   s += '</defs>\n';
-  s += '<rect width="' + W.toFixed(0) + '" height="' + H.toFixed(0) + '" fill="#080b10"/>\n';
+  s += '<rect width="' + W.toFixed(0) + '" height="' + H.toFixed(0) + '" fill="' + T.bg + '"/>\n';
   g.panels.forEach(p => {
-    s += '<path d="' + panelPath(p, flip, pad) + '" fill="#11151d" stroke="#2f3b4c" stroke-width="6"/>\n';
+    s += '<path d="' + panelPath(p, flip, pad) + '" fill="' + T.panel + '" stroke="' + T.edge + '" stroke-width="6"/>\n';
   });
-  s += dotMarkupAt(flip, pad, true, S.twinkle, timing, lo) + '\n';
+  s += dotMarkupAt(flip, pad, T, !!timing) + '\n';
+  s += figureSVG(flip, pad, T.figure) + '\n';
   return s + '</svg>\n';
 }
 
 /* the preview sheet needs the same markup shifted by a page margin */
-function dotMarkupAt(flip, ox, night, tw, timing, lo) {
+function dotMarkupAt(flip, ox, T, tw) {
   const saved = dots;
   dots = dots.map(d => ({ x: d.x + ox, y: d.y, f: d.f, b: d.b }));
-  const out = dotMarkup(flip, night, tw, timing, lo);
+  const out = dotMarkup(flip, T, tw);
   dots = saved;
   return out;
 }
@@ -1203,6 +1291,20 @@ function buildPDF() {
     list.forEach(d => { c += circPath(ox + d.x * k, oy + d.y * k, symR[fi]); });
   });
   c += '0 0 0 rg\n';
+
+  if (S.showFigure && S.figH > 0) {
+    c += '0.72 0.72 0.72 rg\n';
+    figureShapes().forEach(poly => {
+      poly.forEach((v, i) => {
+        c += f2(ox + (S.figX + v[0] * S.figH) * k) + ' ' +
+          f2(oy + (S.figY + (1 - v[1]) * S.figH) * k) + (i ? ' l\n' : ' m\n');
+      });
+      c += 'h f\n';
+    });
+    c += '0 0 0 rg\n';
+    c += 'BT /F1 ' + (2.2 * sf).toFixed(1) + ' Tf ' + f2(ox + S.figX * k - 4) + ' ' +
+      f2(oy + S.figY * k - 4) + ' Td (' + pdfEsc(fmt(S.figH)) + ') Tj ET\n';
+  }
 
   g.panels.forEach(p => {
     c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(ox + (p.x + p.w / 2) * k - 9 * sf) + ' ' +
@@ -1404,12 +1506,13 @@ function zoomBy(k) {
   applyView();
 }
 
+const MODES = ['night', 'afternoon', 'day', 'sheet'];
+
 function setMode(m) {
   S.mode = m;
   document.body.classList.toggle('sheet', m === 'sheet');
-  $('modeNight').setAttribute('aria-pressed', m === 'night');
-  $('modeSheet').setAttribute('aria-pressed', m === 'sheet');
-  renderCanvas();
+  MODES.forEach(k => $('mode' + k[0].toUpperCase() + k.slice(1)).setAttribute('aria-pressed', k === m));
+  if (stats) renderCanvas();
 }
 
 function syncInputs() {
@@ -1426,6 +1529,8 @@ function syncInputs() {
   $('twSpeed').value = S.twSpeed; $('twSpeedVal').textContent = Number(S.twSpeed).toFixed(2) + 'x';
   $('twDepth').value = S.twDepth; $('twDepthVal').textContent = Number(S.twDepth).toFixed(2);
   $('showDims').checked = S.showDims;
+  $('showFigure').checked = S.showFigure;
+  $('figH').value = S.figH; $('figX').value = S.figX; $('figY').value = S.figY;
   $('showSizes').checked = S.showSizes;
   $('trueScale').checked = S.trueScale;
 }
@@ -1468,11 +1573,14 @@ function init() {
     S.twDepth = +e.target.value; $('twDepthVal').textContent = S.twDepth.toFixed(2); renderCanvas();
   });
   $('showDims').addEventListener('change', e => { S.showDims = e.target.checked; renderCanvas(); });
+  $('showFigure').addEventListener('change', e => { S.showFigure = e.target.checked; renderCanvas(); });
+  ['figH', 'figX', 'figY'].forEach(k => {
+    $(k).addEventListener('input', e => { S[k] = +e.target.value || 0; renderCanvas(); });
+  });
   $('showSizes').addEventListener('change', e => { S.showSizes = e.target.checked; renderCanvas(); updateReadouts(); });
   $('trueScale').addEventListener('change', e => { S.trueScale = e.target.checked; });
 
-  $('modeNight').addEventListener('click', () => setMode('night'));
-  $('modeSheet').addEventListener('click', () => setMode('sheet'));
+  MODES.forEach(m => $('mode' + m[0].toUpperCase() + m.slice(1)).addEventListener('click', () => setMode(m)));
 
   $('reseed').addEventListener('click', () => {
     S.seed = Math.floor(Math.random() * 99999);
@@ -1566,6 +1674,7 @@ function init() {
 
   if (readHash()) { drawPanelRows(); drawFibreRows(); }
   syncInputs();
+  setMode(MODES.indexOf(S.mode) >= 0 ? S.mode : 'night');
   drawCurve();
   generate();
   fitView();
