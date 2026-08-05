@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fibre Optic Dot Layout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1219;
+  --surface:#161d28;
+  --surface-2:#1d2532;
+  --line:#2a3444;
+  --line-soft:#212a37;
+  --text:#dbe3ee;
+  --text-dim:#8a99ad;
+  --text-faint:#5d6b7e;
+  --accent:#5f8fd6;
+  --accent-dim:#31465f;
+  --warn:#d68a4e;
+  --c075:#4fc3f7;
+  --c100:#66bb6a;
+  --c150:#ffb74d;
+  --c200:#ef5350;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:var(--sans);font-size:13px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+
+/* ---------- top bar ---------- */
+header{
+  display:flex;align-items:center;gap:18px;
+}
+header>*{flex:0 0 auto}
+header{
+  padding:0 16px;height:52px;flex:0 0 auto;overflow-x:auto;
+  background:var(--surface);border-bottom:1px solid var(--line);
+}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand b{font-weight:600;font-size:13.5px;letter-spacing:.01em}
+.brand span{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);letter-spacing:.06em;text-transform:uppercase}
+.spacer{flex:1}
+
+.seg{display:flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{
+  background:transparent;border:0;padding:6px 13px;color:var(--text-dim);
+  font-size:12px;letter-spacing:.01em;
+}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent-dim);color:#eaf1fb}
+.seg button:hover{color:var(--text)}
+
+.tgl{display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:12px;user-select:none;cursor:pointer}
+.tgl input{position:absolute;opacity:0;pointer-events:none}
+.tgl .track{
+  width:34px;height:18px;border-radius:9px;background:var(--surface-2);
+  border:1px solid var(--line);position:relative;transition:background .13s;flex:0 0 auto;
+}
+.tgl .track::after{
+  content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;
+  background:var(--text-faint);transition:transform .13s,background .13s;
+}
+.tgl input:checked+.track{background:var(--accent-dim);border-color:var(--accent)}
+.tgl input:checked+.track::after{transform:translateX(16px);background:#cfe2ff}
+.tgl input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+
+.seedbox{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seedbox label{padding:0 8px;font-family:var(--mono);font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.06em}
+.seedbox input{
+  width:78px;background:var(--surface-2);border:0;border-left:1px solid var(--line);
+  padding:6px 8px;font-family:var(--mono);font-size:12px;
+}
+.seedbox button{background:var(--surface-2);border:0;border-left:1px solid var(--line);padding:6px 11px;color:var(--text-dim);font-size:12px}
+.seedbox button:hover{color:var(--text);background:var(--line-soft)}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* ---------- layout ---------- */
+main{flex:1;display:flex;min-height:0}
+aside{
+  width:356px;flex:0 0 auto;background:var(--surface);border-right:1px solid var(--line);
+  overflow-y:auto;overscroll-behavior:contain;
+}
+aside::-webkit-scrollbar{width:9px}
+aside::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
+aside::-webkit-scrollbar-track{background:transparent}
+
+.grp{border-bottom:1px solid var(--line-soft);padding:14px 16px 16px}
+.grp>h2{
+  margin:0 0 12px;font-family:var(--mono);font-size:10.5px;font-weight:500;
+  letter-spacing:.11em;text-transform:uppercase;color:var(--text-faint);
+  display:flex;align-items:center;gap:9px;
+}
+.grp>h2::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+
+.row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.row:last-child{margin-bottom:0}
+.row label{flex:1;color:var(--text-dim);font-size:12px}
+.num{
+  width:74px;flex:0 0 auto;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:4px;padding:5px 7px;font-family:var(--mono);font-size:12px;text-align:right;
+}
+.num.wide{width:100%;text-align:left}
+select.num{width:auto;min-width:96px;text-align:left;padding:5px 6px}
+.unit{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);width:32px;flex:0 0 auto}
+
+input[type=range]{
+  -webkit-appearance:none;appearance:none;background:transparent;flex:1;height:16px;margin:0;
+}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-track{height:2px;background:var(--line);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--text-dim);
+  margin-top:-5px;border:0;
+}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--text-dim);border:0}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--accent)}
+input[type=range]:hover::-moz-range-thumb{background:var(--accent)}
+
+.btn{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:4px;
+  padding:6px 11px;color:var(--text-dim);font-size:12px;
+}
+.btn:hover{color:var(--text);border-color:var(--accent-dim);background:var(--line-soft)}
+.btn.full{width:100%;text-align:center}
+.btn.primary{background:var(--accent-dim);border-color:var(--accent);color:#e8f0fc}
+.btn.primary:hover{background:#3c5878}
+.btnrow{display:flex;gap:7px}
+.btnrow .btn{flex:1;text-align:center}
+
+.hint{color:var(--text-faint);font-size:11px;line-height:1.45;margin:9px 0 0}
+
+/* panel table */
+table.panels{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+table.panels th{
+  text-align:left;font-weight:500;color:var(--text-faint);font-size:9.5px;
+  letter-spacing:.06em;text-transform:uppercase;padding:0 4px 5px 0;
+}
+table.panels th:not(:first-child){text-align:right}
+table.panels td{padding:0 4px 4px 0}
+table.panels input{padding:4px 4px}
+table.panels .nm{min-width:34px}
+table.panels input{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:3px;
+  padding:4px 4px;font-family:var(--mono);font-size:11px;
+}
+table.panels input[type=number]::-webkit-outer-spin-button,
+table.panels input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+table.panels input[type=number]{-moz-appearance:textfield;appearance:textfield}
+table.panels input.nm{text-align:left}
+table.panels input.dim{text-align:right}
+td.del{width:22px;padding-right:0}
+td.del button{background:none;border:0;color:var(--text-faint);padding:2px 4px;font-size:13px;line-height:1}
+td.del button:hover{color:var(--warn)}
+
+/* density curve */
+.curvewrap{
+  position:relative;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:4px;padding:8px 8px 6px;margin:4px 0 12px;
+}
+.curvewrap svg{display:block;width:100%;height:172px;touch-action:none;cursor:crosshair}
+.curvekey{
+  display:flex;justify-content:space-between;font-family:var(--mono);
+  font-size:9.5px;color:var(--text-faint);letter-spacing:.05em;padding-top:5px;
+  border-top:1px solid var(--line-soft);margin-top:5px;
+}
+
+/* colour pickers */
+input[type=color]{
+  width:26px;height:20px;padding:0;flex:0 0 auto;cursor:pointer;
+  border:1px solid var(--line);border-radius:4px;background:var(--surface-2);
+}
+input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:2px}
+input[type=color]::-moz-color-swatch{border:0;border-radius:2px}
+
+/* twinkle */
+@keyframes tw{0%,100%{opacity:var(--lo,0.4)}46%{opacity:1}}
+#canvas g.tw{
+  animation-name:tw;animation-iteration-count:infinite;
+  animation-timing-function:ease-in-out;
+}
+
+/* fibre rows */
+.fib{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.fib .sw{width:22px;height:18px;flex:0 0 auto}
+.fib .dia{
+  width:54px;flex:0 0 auto;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:3px;padding:3px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;
+}
+.fib .cnt{font-family:var(--mono);font-size:11px;color:var(--text-faint);width:52px;text-align:right;flex:0 0 auto}
+.fib .pct{font-family:var(--mono);font-size:11px;color:var(--text-dim);width:32px;text-align:right;flex:0 0 auto}
+
+/* ---------- stage ---------- */
+.stage{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;background:var(--bg)}
+#canvasHost{flex:1;position:relative;overflow:hidden}
+#canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#canvas.drag{cursor:grabbing}
+body.sheet #canvasHost{background:#4a4f57}
+
+.overlay{position:absolute;left:14px;top:14px;display:flex;gap:7px;z-index:4}
+.overlay .btn{background:rgba(22,29,40,.86);backdrop-filter:blur(6px)}
+body.sheet .overlay .btn{background:rgba(22,29,40,.9)}
+
+.legend{
+  position:absolute;right:14px;top:14px;z-index:4;
+  background:rgba(22,29,40,.88);backdrop-filter:blur(6px);
+  border:1px solid var(--line);border-radius:5px;padding:9px 12px;min-width:158px;
+}
+.legend h3{
+  margin:0 0 7px;font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--text-faint);
+}
+.legend .lr{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;margin-bottom:3px}
+.legend .lr:last-child{margin-bottom:0}
+.legend .lr i{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.legend .lr span{flex:1}
+.legend .lr b{font-weight:500;color:var(--text-dim)}
+
+.statusbar{
+  flex:0 0 auto;height:32px;display:flex;align-items:center;gap:0;
+  background:var(--surface);border-top:1px solid var(--line);
+  padding:0 14px;font-family:var(--mono);font-size:11px;color:var(--text-dim);
+  overflow-x:auto;white-space:nowrap;
+}
+.statusbar .st{display:flex;gap:7px;padding-right:16px;margin-right:16px;border-right:1px solid var(--line-soft)}
+.statusbar .st:last-child{border-right:0}
+.statusbar .st em{font-style:normal;color:var(--text-faint);letter-spacing:.05em;text-transform:uppercase;font-size:9.5px;align-self:center}
+.statusbar .st b{font-weight:500;color:var(--text)}
+
+.sched{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px;margin-top:2px}
+.sched th{text-align:right;font-weight:500;color:var(--text-faint);font-size:9px;letter-spacing:.05em;text-transform:uppercase;padding:0 0 5px 6px;border-bottom:1px solid var(--line-soft)}
+.sched th:first-child{text-align:left;padding-left:0}
+.sched td{text-align:right;padding:4px 0 4px 6px;border-bottom:1px solid var(--line-soft);color:var(--text-dim)}
+.sched td:first-child{text-align:left;color:var(--text);padding-left:0}
+.sched tr:last-child td{border-bottom:0;color:var(--text);font-weight:500}
+
+/* presentation mode */
+body.present aside{display:none}
+body.present .statusbar{display:none}
+body.present .overlay{opacity:0;transition:opacity .2s}
+body.present:hover .overlay,body.present .overlay:focus-within{opacity:1}
+body.present header{display:none}
+
+@media (max-width:900px){
+  main{flex-direction:column}
+  aside{width:100%;border-right:0;border-bottom:1px solid var(--line);max-height:44vh}
+  .stage{min-height:56vh}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <b>Fibre Optic Dot Layout</b>
+    <span>Starry sky setting out</span>
+  </div>
+
+  <div class="seg" role="group" aria-label="View mode">
+    <button id="modeNight" aria-pressed="true">Night preview</button>
+    <button id="modeSheet" aria-pressed="false">Drawing sheet</button>
+  </div>
+
+  <label class="tgl">
+    <input type="checkbox" id="showSizes">
+    <span class="track"></span>
+    <span>Colour by fibre size</span>
+  </label>
+
+  <div class="spacer"></div>
+
+  <button class="btn" id="present" title="Hide the controls for a clean view">Present</button>
+
+  <div class="seedbox">
+    <label for="seed">Seed</label>
+    <input type="number" id="seed" value="4821" min="0" step="1">
+    <button id="reseed" title="New random seed">Shuffle</button>
+  </div>
+</header>
+
+<main>
+<aside>
+
+  <div class="grp">
+    <h2>Wall build up</h2>
+    <table class="panels">
+      <thead><tr><th>Panel</th><th>W</th><th>H</th><th>X</th><th>Y</th><th></th></tr></thead>
+      <tbody id="panelRows"></tbody>
+    </table>
+    <div class="btnrow" style="margin-top:9px">
+      <button class="btn" id="addPanel">Add rectangle</button>
+      <button class="btn" id="resetPanels">Reset to drawing</button>
+    </div>
+    <div class="row" style="margin-top:11px"><label for="margin">Keep out from panel edge</label><input class="num" type="number" id="margin" value="75" min="0" step="5"><span class="unit">mm</span></div>
+    <p class="hint">Outlines are taken from EAU-SD-DV-GF-EL-00-003.1, including the arched heads, radiused corners and notched bases. W and H scale a panel, X and Y move it. The gradient is referenced to the overall height of the arrangement, so all six panels read as one sky.</p>
+  </div>
+
+  <div class="grp">
+    <h2>Density gradient</h2>
+    <div class="curvewrap">
+      <svg id="curve" viewBox="0 0 250 172" preserveAspectRatio="none" aria-label="Density against wall height. Drag the three handles to reshape."></svg>
+      <div class="curvekey"><span>0</span><span id="curveMax">60 DOTS/M2</span></div>
+    </div>
+    <div class="row"><label for="dTop">Top of wall</label><input class="num" type="number" id="dTop" value="46.5" min="0" step="1"><span class="unit">/m2</span></div>
+    <div class="row"><label for="dMid">Mid height</label><input class="num" type="number" id="dMid" value="29" min="0" step="0.5"><span class="unit">/m2</span></div>
+    <div class="row"><label for="dBot">Bottom of wall</label><input class="num" type="number" id="dBot" value="11.6" min="0" step="0.5"><span class="unit">/m2</span></div>
+    <div class="row"><label for="curveMode">Blend</label>
+      <select class="num" id="curveMode">
+        <option value="smooth" selected>Smooth S curve</option>
+        <option value="linear">Linear</option>
+        <option value="expo">Exponential</option>
+      </select>
+    </div>
+    <div class="row"><label for="target">Target average</label><input class="num" type="number" id="target" value="30" min="1" step="1"><span class="unit">/m2</span></div>
+    <button class="btn full" id="normalize" style="margin-top:4px">Scale gradient to hit target average</button>
+  </div>
+
+  <div class="grp">
+    <h2>Scatter</h2>
+    <div class="row"><label for="even">Evenness <b id="evenVal" style="font-family:var(--mono);color:var(--text-dim);font-weight:400">0.55</b></label></div>
+    <input type="range" id="even" min="0" max="0.85" step="0.01" value="0.55" style="width:100%">
+    <p class="hint">0 is pure random, which clumps. Higher values enforce a minimum spacing scaled to local density, giving an even but still irregular sky. Above 0.75 it starts to read as a grid.</p>
+  </div>
+
+  <div class="grp">
+    <h2>Fibre mix</h2>
+    <div id="fibRows"></div>
+    <div class="row" style="margin-top:12px"><label for="bias">Larger fibres toward top</label><b id="biasVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.0</b></div>
+    <input type="range" id="bias" min="-1" max="1" step="0.05" value="0" style="width:100%">
+    <p class="hint">Diameters are editable. Keep them listed smallest to largest, otherwise the bias below works backwards. Negative pushes the larger cores to the bottom, positive to the top. Leave at zero for a fully random mix.</p>
+  </div>
+
+  <div class="grp">
+    <h2>Display</h2>
+    <div class="row"><label for="dotScale">Dot size on screen</label><b id="dotScaleVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">26x</b></div>
+    <input type="range" id="dotScale" min="1" max="80" step="1" value="26" style="width:100%">
+    <div class="row" style="margin-top:10px"><label for="glow">Glow</label><b id="glowVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">3.0x</b></div>
+    <input type="range" id="glow" min="0" max="8" step="0.25" value="3" style="width:100%">
+    <div class="row" style="margin-top:12px">
+      <label for="starColor">Star colour</label>
+      <input type="color" id="starColor" value="#fff6e3">
+      <label for="glowColor" style="flex:0 0 auto;padding-left:6px">Glow</label>
+      <input type="color" id="glowColor" value="#ffd9a0">
+    </div>
+    <p class="hint">These drive the preview when the fibre size colours are switched off. Turn the header toggle on and each core size takes over with its own colour, editable in the fibre mix above.</p>
+    <label class="tgl" style="margin-top:12px"><input type="checkbox" id="showDims" checked><span class="track"></span><span>Panel names and sizes</span></label>
+  </div>
+
+  <div class="grp">
+    <h2>Twinkle</h2>
+    <label class="tgl"><input type="checkbox" id="twinkle" checked><span class="track"></span><span>Animate the stars</span></label>
+    <div class="row" style="margin-top:12px"><label for="twSpeed">Speed</label><b id="twSpeedVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">1.0x</b></div>
+    <input type="range" id="twSpeed" min="0.15" max="3" step="0.05" value="1" style="width:100%">
+    <div class="row" style="margin-top:10px"><label for="twDepth">Depth</label><b id="twDepthVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.55</b></div>
+    <input type="range" id="twDepth" min="0" max="0.95" step="0.05" value="0.55" style="width:100%">
+    <p class="hint">Stars are split into randomised groups, each fading on its own period and phase, so nothing pulses in unison. Depth sets how far a star dims at the bottom of its cycle. Only shown in night preview, and it respects the reduced motion setting.</p>
+  </div>
+
+  <div class="grp">
+    <h2>Schedule</h2>
+    <table class="sched" id="schedule"></table>
+  </div>
+
+  <div class="grp">
+    <h2>Output</h2>
+    <div class="row"><label for="title">Drawing title</label></div>
+    <input class="num wide" type="text" id="title" value="EAU-SD-DV-GF-EL-00-003.1 Fibre Optic Setting Out">
+    <div class="row" style="margin-top:11px"><label for="sheet">Sheet size</label>
+      <select class="num" id="sheet">
+        <option value="A4">A4 landscape</option>
+        <option value="A3">A3 landscape</option>
+        <option value="A2">A2 landscape</option>
+        <option value="A1" selected>A1 landscape</option>
+        <option value="A0">A0 landscape</option>
+      </select>
+    </div>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn primary" id="expPdf">PDF</button>
+      <button class="btn" id="expSvg">SVG</button>
+      <button class="btn" id="expCsv">CSV</button>
+    </div>
+    <button class="btn full" id="expPreview" style="margin-top:7px">Animated preview SVG</button>
+    <button class="btn full" id="shareLink" style="margin-top:7px">Copy link to this view</button>
+    <label class="tgl" style="margin-top:12px"><input type="checkbox" id="trueScale"><span class="track"></span><span>SVG at true 1:1 core size</span></label>
+    <div class="btnrow" style="margin-top:12px">
+      <button class="btn" id="saveCfg">Save setup</button>
+      <button class="btn" id="loadCfg">Load setup</button>
+    </div>
+    <input type="file" id="cfgFile" accept=".json" style="display:none">
+    <p class="hint">CSV gives per panel coordinates measured from the bottom left corner of each panel, ready for setting out or CNC. The preview SVG carries the night colours and the twinkle animation, so it plays in any browser.</p>
+    <p class="hint">The link carries every setting including the seed, so whoever opens it lands on exactly what you are looking at, rendered at their own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> to open it with the controls hidden.</p>
+  </div>
+
+</aside>
+
+<div class="stage">
+  <div id="canvasHost">
+    <svg id="canvas"></svg>
+    <div class="overlay">
+      <button class="btn" id="fit">Fit</button>
+      <button class="btn" id="zoomIn">+</button>
+      <button class="btn" id="zoomOut">-</button>
+      <button class="btn" id="exitPresent" hidden>Show controls</button>
+    </div>
+    <div class="legend" id="legend" hidden></div>
+  </div>
+  <div class="statusbar" id="status"></div>
+</div>
+</main>
+
+<script>
+const DRAWING_PANELS = [
+  { name: 'P1', x: 0, y: 1945.2, w: 897.5, h: 8015.8, poly: [[897.5,11.6],[897.5,7578.7],[753.5,7756.5],[728.1,7781.9],[630.8,7889.9],[572.6,7946],[519.6,7979.8],[494.2,7988.3],[483.7,7994.6],[458.3,8003.1],[451.9,8003.1],[443.4,8007.4],[437.1,8007.4],[428.6,8011.6],[392.6,8013.7],[390.5,8015.8],[316.4,8015.8],[295.3,8009.5],[267.8,8005.2],[252.9,7998.9],[246.6,7998.9],[221.2,7990.4],[161.9,7954.4],[155.6,7948.1],[140.8,7939.6],[121.7,7922.7],[74.1,7872.9],[50.8,7841.2],[38.1,7815.8],[33.9,7811.6],[12.7,7754.4],[2.1,7705.7],[0,7703.6],[0,11.6],[11.6,0],[885.8,0]] },
+  { name: 'P2', x: 1181.1, y: 1780.1, w: 899.6, h: 7982, poly: [[899.6,11.6],[899.6,6255.8],[897.5,6257.9],[891.1,6304.5],[889,6306.6],[884.8,6342.6],[880.5,6355.3],[880.5,6365.9],[876.3,6376.5],[876.3,6384.9],[867.8,6412.4],[867.8,6420.9],[865.7,6423],[861.5,6446.3],[859.4,6448.4],[859.4,6456.9],[819.1,6594.5],[814.9,6600.8],[810.7,6617.8],[800.1,6641],[795.9,6658],[778.9,6698.2],[776.8,6708.8],[753.5,6763.8],[751.4,6774.4],[728.1,6829.4],[726,6840],[694.3,6909.9],[694.3,6914.1],[685.8,6928.9],[679.4,6948],[673.1,6958.5],[673.1,6962.8],[666.8,6973.4],[666.8,6977.6],[660.4,6988.2],[660.4,6992.4],[571.5,7176.6],[552.4,7208.3],[497.4,7314.1],[461.4,7371.3],[457.2,7381.9],[412.8,7456],[383.1,7500.4],[376.8,7506.8],[317.5,7597.8],[304.8,7612.6],[215.9,7737.5],[150.3,7817.9],[143.9,7828.5],[95.2,7887.8],[11.6,7982],[0,7970.3],[0,181],[11.6,169.3],[286.8,169.3],[287.9,11.6],[299.5,0],[887.9,0]] },
+  { name: 'P3', x: 3617.4, y: 1227.7, w: 1162, h: 9461.5, poly: [[1162,11.6],[1162,9449.9],[1150.4,9461.5],[11.6,9461.5],[0,9449.9],[0,181],[11.6,169.3],[693.2,169.3],[698.5,164],[698.5,11.6],[710.1,0],[1150.4,0]] },
+  { name: 'P4', x: 5128.7, y: 1098.6, w: 2013, h: 9736.7, poly: [[2013,11.6],[2013,9551.5],[2008.7,9562],[2004.5,9587.4],[1998.1,9598],[1998.1,9602.3],[1985.4,9627.7],[1968.5,9650.9],[1923,9696.5],[1895.5,9715.5],[1891.2,9715.5],[1857.4,9730.3],[1832,9734.5],[1829.9,9736.7],[138.6,9736.7],[136.5,9734.5],[125.9,9734.5],[94.2,9724],[83.6,9715.5],[77.3,9713.4],[60.3,9700.7],[31.8,9672.1],[19,9653.1],[8.5,9629.8],[8.5,9625.5],[4.2,9619.2],[2.1,9600.1],[0,9598],[0,181],[11.6,169.3],[792.7,169.3],[793.8,11.6],[805.4,0],[2001.3,0]] },
+  { name: 'P5', x: 8604.2, y: 338.7, w: 1064.7, h: 10140.9, poly: [[1064.7,11.6],[1064.7,10129.3],[1053,10140.9],[11.6,10140.9],[0,10129.3],[0,11.6],[11.6,0],[1053,0]] },
+  { name: 'P6', x: 9973.7, y: 0, w: 2034.1, h: 10621.4, poly: [[2034.1,11.6],[2034.1,10425.6],[2032,10427.8],[2027.8,10465.9],[2015.1,10501.8],[1996,10533.6],[1952.6,10579.1],[1923,10598.1],[1887,10615.1],[1870.1,10617.2],[1868,10619.3],[1857.4,10619.3],[1855.3,10621.4],[138.6,10621.4],[136.5,10619.3],[125.9,10619.3],[94.2,10608.7],[83.6,10600.3],[77.3,10598.1],[60.3,10585.5],[31.8,10556.9],[19,10535.7],[4.2,10504],[2.1,10484.9],[0,10482.8],[0,350.3],[11.6,338.7],[282.6,338.7],[283.6,181],[295.3,169.3],[1539.9,169.3],[1540.9,11.6],[1552.6,0],[2022.5,0]] }
+];
+/* ------------------------------------------------------------------
+   Fibre optic dot layout. Everything is in millimetres. Wall origin is
+   the bottom left of the overall arrangement, y measured up. Panel
+   outlines are polygons in local coordinates with the bounding box
+   anchored at 0,0.
+------------------------------------------------------------------ */
+
+const FIBRES = [
+  { d: 0.75, color: '#4fc3f7' },
+  { d: 1.00, color: '#66bb6a' },
+  { d: 1.50, color: '#ffb74d' },
+  { d: 2.00, color: '#ef5350' }
+];
+
+function clonePanels(src) {
+  return src.map(p => ({
+    name: p.name, x: p.x, y: p.y, w: p.w, h: p.h,
+    poly: p.poly.map(v => [v[0], v[1]])
+  }));
+}
+
+const S = {
+  panels: clonePanels(DRAWING_PANELS),
+  margin: 75,
+  dBot: 11.6, dMid: 29, dTop: 46.5,
+  curveMode: 'smooth',
+  target: 30,
+  even: 0.55,
+  bias: 0,
+  seed: 4821,
+  weights: [40, 30, 20, 10],
+  dotScale: 26,
+  glow: 3,
+  starColor: '#fff6e3',
+  glowColor: '#ffd9a0',
+  twinkle: true,
+  twSpeed: 1,
+  twDepth: 0.55,
+  showDims: true,
+  showSizes: false,
+  trueScale: false,
+  mode: 'night',
+  sheet: 'A1',
+  title: 'EAU-SD-DV-GF-EL-00-003.1 Fibre Optic Setting Out'
+};
+
+let dots = [];
+let stats = null;
+let view = { s: 1, tx: 0, ty: 0 };
+let world = null;
+
+const $ = id => document.getElementById(id);
+const host = $('canvasHost');
+const canvas = $('canvas');
+
+/* ---------- helpers ---------- */
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const fmt = (v, n) => Number(v).toFixed(n === undefined ? 0 : n);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function rect(w, h) { return [[0, 0], [w, 0], [w, h], [0, h]]; }
+
+function resize(p, w, h) {
+  const sx = w / p.w, sy = h / p.h;
+  p.poly = p.poly.map(v => [v[0] * sx, v[1] * sy]);
+  p.w = w; p.h = h;
+}
+
+function polyArea(poly) {
+  let a = 0;
+  for (let i = 0, n = poly.length; i < n; i++) {
+    const j = (i + 1) % n;
+    a += poly[i][0] * poly[j][1] - poly[j][0] * poly[i][1];
+  }
+  return Math.abs(a) / 2;
+}
+
+function inside(poly, x, y) {
+  let hit = false;
+  for (let i = 0, n = poly.length, j = n - 1; i < n; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/* true if the point sits at least m away from every edge */
+function edgeClear(poly, x, y, m) {
+  const m2 = m * m;
+  for (let i = 0, n = poly.length, j = n - 1; i < n; j = i++) {
+    const ax = poly[j][0], ay = poly[j][1], bx = poly[i][0], by = poly[i][1];
+    if ((x < ax - m && x < bx - m) || (x > ax + m && x > bx + m)) continue;
+    if ((y < ay - m && y < by - m) || (y > ay + m && y > by + m)) continue;
+    const dx = bx - ax, dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = ax + t * dx - x, py = ay + t * dy - y;
+    if (px * px + py * py < m2) return false;
+  }
+  return true;
+}
+
+/* x intervals of the polygon at height y */
+function spans(poly, y) {
+  const xs = [];
+  for (let i = 0, n = poly.length, j = n - 1; i < n; j = i++) {
+    const ay = poly[j][1], by = poly[i][1];
+    if ((ay > y) === (by > y)) continue;
+    const ax = poly[j][0], bx = poly[i][0];
+    xs.push(ax + (bx - ax) * (y - ay) / (by - ay));
+  }
+  xs.sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i + 1 < xs.length; i += 2) out.push([xs[i], xs[i + 1]]);
+  return out;
+}
+
+function layout() {
+  const panels = S.panels.map(p => ({
+    name: p.name, w: p.w, h: p.h, x: p.x, y: p.y, poly: p.poly, area: polyArea(p.poly)
+  }));
+  const wallW = panels.length ? Math.max.apply(null, panels.map(p => p.x + p.w)) : 1;
+  const wallH = panels.length ? Math.max.apply(null, panels.map(p => p.y + p.h)) : 1;
+  return { panels: panels, wallW: wallW, wallH: wallH };
+}
+
+/* ---------- density profile ---------- */
+
+function shape(u, mode) {
+  if (mode === 'linear') return u;
+  if (mode === 'expo') return u * u;
+  return u * u * (3 - 2 * u);
+}
+
+function densityAt(t) {
+  t = clamp(t, 0, 1);
+  if (t < 0.5) return S.dBot + (S.dMid - S.dBot) * shape(t / 0.5, S.curveMode);
+  return S.dMid + (S.dTop - S.dMid) * shape((t - 0.5) / 0.5, S.curveMode);
+}
+
+const NSLICE = 320;
+
+function sliceTable(p, wallH) {
+  const dy = p.h / NSLICE;
+  const len = new Float64Array(NSLICE);
+  const cdf = new Float64Array(NSLICE);
+  const iv = [];
+  let tot = 0, area = 0;
+  for (let i = 0; i < NSLICE; i++) {
+    const yLocal = (i + 0.5) * dy;
+    const cuts = spans(p.poly, yLocal);
+    iv.push(cuts);
+    let L = 0;
+    cuts.forEach(s => { L += s[1] - s[0]; });
+    len[i] = L;
+    area += L * dy;
+    tot += densityAt((p.y + yLocal) / wallH) * L * dy / 1e6;
+    cdf[i] = tot;
+  }
+  return { dy: dy, len: len, cdf: cdf, iv: iv, tot: tot, area: area };
+}
+
+function profileAverage() {
+  const g = layout();
+  let sum = 0, area = 0;
+  g.panels.forEach(p => {
+    const t = sliceTable(p, g.wallH);
+    sum += t.tot; area += t.area / 1e6;
+  });
+  return area ? sum / area : 0;
+}
+
+/* ---------- point generation ---------- */
+
+function pickFibre(u, t, cum) {
+  if (S.bias !== 0) u = Math.pow(u, Math.pow(2, -S.bias * (2 * t - 1)));
+  for (let i = 0; i < cum.length; i++) if (u <= cum[i]) return i;
+  return cum.length - 1;
+}
+
+function generate() {
+  const g = layout();
+  const rnd = mulberry32(S.seed >>> 0);
+  dots = [];
+
+  let wts = S.weights.slice();
+  let wsum = wts.reduce((a, b) => a + b, 0);
+  if (wsum <= 0) { wts = wts.map(() => 1); wsum = wts.length; }
+  const cum = [];
+  let acc = 0;
+  wts.forEach(w => { acc += w / wsum; cum.push(acc); });
+  cum[cum.length - 1] = 1;
+
+  const dMin = Math.max(1, Math.min(S.dBot, S.dMid, S.dTop));
+  const cell = Math.max(40, S.even * 1000 / Math.sqrt(dMin));
+  const grid = new Map();
+  const key = (cx, cy) => cx + ',' + cy;
+
+  function nearest(x, y) {
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+    let best = Infinity;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const b = grid.get(key(cx + i, cy + j));
+      if (!b) continue;
+      for (let k = 0; k < b.length; k++) {
+        const dx = b[k][0] - x, dy = b[k][1] - y;
+        const d = Math.sqrt(dx * dx + dy * dy) - b[k][2];
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+  function push(x, y, r) {
+    const k = key(Math.floor(x / cell), Math.floor(y / cell));
+    let b = grid.get(k);
+    if (!b) { b = []; grid.set(k, b); }
+    b.push([x, y, r]);
+  }
+
+  const tries = 1 + Math.round(S.even * 26);
+  let grossArea = 0, dropped = 0;
+
+  g.panels.forEach((p, pi) => {
+    const T = sliceTable(p, g.wallH);
+    grossArea += T.area;
+    const N = Math.round(T.tot);
+    if (!N || T.tot <= 0) return;
+
+    for (let n = 0; n < N; n++) {
+      let bx = 0, by = 0, bScore = -Infinity, bR = 0, ok = false;
+
+      for (let a = 0; a < tries; a++) {
+        let xLocal = 0, yLocal = 0, valid = false;
+
+        for (let q = 0; q < 40 && !valid; q++) {
+          const u = rnd() * T.tot;
+          let lo = 0, hi = NSLICE - 1;
+          while (lo < hi) { const m = (lo + hi) >> 1; if (T.cdf[m] < u) lo = m + 1; else hi = m; }
+          if (T.len[lo] <= 0) continue;
+          yLocal = (lo + rnd()) * T.dy;
+
+          const cuts = T.iv[lo];
+          let pick = rnd() * T.len[lo], k = 0;
+          for (; k < cuts.length; k++) {
+            const w = cuts[k][1] - cuts[k][0];
+            if (pick <= w) break;
+            pick -= w;
+          }
+          if (k >= cuts.length) k = cuts.length - 1;
+          if (!cuts[k]) continue;
+          xLocal = cuts[k][0] + pick;
+
+          if (!inside(p.poly, xLocal, yLocal)) continue;
+          if (S.margin > 0 && !edgeClear(p.poly, xLocal, yLocal, S.margin)) continue;
+          valid = true;
+        }
+        if (!valid) continue;
+        ok = true;
+
+        const gx = p.x + xLocal, gy = p.y + yLocal;
+        const rmin = S.even * 1000 / Math.sqrt(Math.max(1, densityAt(gy / g.wallH)));
+        if (S.even <= 0) { bx = xLocal; by = yLocal; bR = 0; break; }
+
+        const score = nearest(gx, gy) - rmin;
+        if (score > bScore) { bScore = score; bx = xLocal; by = yLocal; bR = rmin; }
+        if (score >= 0) break;
+      }
+
+      if (!ok) { dropped++; continue; }
+      const gx = p.x + bx, gy = p.y + by;
+      dots.push({ px: bx, py: by, x: gx, y: gy, p: pi, f: pickFibre(rnd(), gy / g.wallH, cum) });
+      if (S.even > 0) push(gx, gy, bR * 0.5);
+    }
+  });
+
+  const trnd = mulberry32((S.seed >>> 0) ^ 0x9e3779b9);
+  dots.forEach(d => { d.b = Math.floor(trnd() * BUCKETS); });
+
+  const counts = [0, 0, 0, 0];
+  dots.forEach(d => counts[d.f]++);
+  const perPanel = g.panels.map(() => [0, 0, 0, 0]);
+  dots.forEach(d => perPanel[d.p][d.f]++);
+
+  stats = {
+    g: g, total: dots.length, counts: counts, perPanel: perPanel, dropped: dropped,
+    grossArea: grossArea / 1e6,
+    gross: grossArea ? dots.length / (grossArea / 1e6) : 0
+  };
+}
+
+/* ---------- drawing ---------- */
+
+const BUCKETS = 36;
+
+/* one period and phase per bucket, fixed so the rhythm does not jump
+   around when the speed is changed */
+function twinkleTiming() {
+  const r = mulberry32(0x5eed17);
+  const sp = Math.max(0.05, S.twSpeed);
+  const out = [];
+  for (let i = 0; i < BUCKETS; i++) {
+    const dur = (2.6 + r() * 5.4) / sp;
+    out.push({ dur: dur, delay: -r() * dur });
+  }
+  return out;
+}
+
+function dotRadius(fi) { return FIBRES[fi].d / 2 * S.dotScale; }
+
+function panelPath(p, flip, ox) {
+  let d = '';
+  p.poly.forEach((v, i) => {
+    d += (i ? 'L' : 'M') + (ox + p.x + v[0]).toFixed(1) + ' ' + flip(p.y + v[1]).toFixed(1) + ' ';
+  });
+  return d + 'Z';
+}
+
+function renderCanvas() {
+  const r = host.getBoundingClientRect();
+  const g = stats.g;
+  const night = S.mode === 'night';
+  const W = Math.max(1, r.width), H = Math.max(1, r.height);
+  const flip = y => g.wallH - y;
+  const ts = g.wallH / 65;
+
+  let defs = '';
+  if (night && S.glow > 0) {
+    [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
+      defs += '<radialGradient id="gl' + i + '">' +
+        '<stop offset="0" stop-color="' + c + '" stop-opacity="0.7"/>' +
+        '<stop offset="0.35" stop-color="' + c + '" stop-opacity="0.2"/>' +
+        '<stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+    });
+  }
+
+  let s = '<rect x="' + (-g.wallW) + '" y="' + (-g.wallH) + '" width="' + (g.wallW * 3) +
+    '" height="' + (g.wallH * 3) + '" fill="' + (night ? '#080b10' : '#ffffff') + '"/>';
+
+  g.panels.forEach(p => {
+    s += '<path d="' + panelPath(p, flip, 0) + '" fill="' + (night ? '#11151d' : '#ffffff') +
+      '" stroke="' + (night ? '#2f3b4c' : '#1a1a1a') + '" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+  });
+
+  const tw = night && S.twinkle;
+  const timing = tw ? twinkleTiming() : null;
+  const lo = (1 - S.twDepth).toFixed(2);
+  s += dotMarkup(flip, night, tw, timing, lo);
+
+  if (S.showDims) {
+    const c = night ? '#5f7288' : '#333333';
+    g.panels.forEach(p => {
+      s += '<text x="' + (p.x + p.w / 2) + '" y="' + (flip(p.y) + ts * 1.9) + '" fill="' + c +
+        '" font-family="IBM Plex Mono, monospace" font-size="' + ts + '" text-anchor="middle">' + esc(p.name) + '</text>';
+      s += '<text x="' + (p.x + p.w / 2) + '" y="' + (flip(p.y) + ts * 3.2) + '" fill="' + c +
+        '" font-family="IBM Plex Mono, monospace" font-size="' + ts * 0.82 + '" text-anchor="middle" opacity="0.72">' +
+        fmt(p.w) + ' x ' + fmt(p.h) + '</text>';
+    });
+  }
+
+  canvas.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  canvas.innerHTML = '<defs>' + defs + '</defs><g id="world">' + s + '</g>';
+  world = canvas.querySelector('#world');
+  applyView();
+}
+
+/* dots grouped by twinkle bucket, then by fibre size so the fill can sit
+   on the group rather than on every circle */
+function dotMarkup(flip, night, tw, timing, lo) {
+  const nb = tw ? BUCKETS : 1;
+  const buckets = [];
+  for (let i = 0; i < nb; i++) buckets.push([[], [], [], []]);
+  dots.forEach(d => buckets[tw ? d.b % nb : 0][d.f].push(d));
+
+  const circles = (list, r) => {
+    let out = '';
+    const rr = r.toFixed(2);
+    list.forEach(d => {
+      out += '<circle cx="' + d.x.toFixed(1) + '" cy="' + flip(d.y).toFixed(1) + '" r="' + rr + '"/>';
+    });
+    return out;
+  };
+
+  let s = '';
+  buckets.forEach((byFibre, bi) => {
+    let inner = '';
+    if (night && S.glow > 0) {
+      byFibre.forEach((list, fi) => {
+        if (!list.length) return;
+        inner += '<g fill="url(#gl' + (S.showSizes ? fi + 1 : 0) + ')">' +
+          circles(list, dotRadius(fi) * (1 + S.glow)) + '</g>';
+      });
+    }
+    byFibre.forEach((list, fi) => {
+      if (!list.length) return;
+      const core = night ? (S.showSizes ? FIBRES[fi].color : S.starColor)
+        : (S.showSizes ? FIBRES[fi].color : '#111111');
+      inner += '<g data-fo="' + FIBRES[fi].d + '" fill="' + core + '">' + circles(list, dotRadius(fi)) + '</g>';
+    });
+    if (!inner) return;
+    s += tw
+      ? '<g class="tw" style="--lo:' + lo + ';animation-duration:' + timing[bi].dur.toFixed(2) +
+      's;animation-delay:' + timing[bi].delay.toFixed(2) + 's">' + inner + '</g>'
+      : '<g>' + inner + '</g>';
+  });
+  return s;
+}
+
+function applyView() {
+  if (world) world.setAttribute('transform', 'translate(' + view.tx + ',' + view.ty + ') scale(' + view.s + ')');
+}
+
+function fitView() {
+  const r = host.getBoundingClientRect();
+  const g = layout();
+  const padX = g.wallW * 0.05, padY = g.wallH * 0.09;
+  const s = Math.min((r.width || 800) / (g.wallW + 2 * padX), (r.height || 600) / (g.wallH + 2 * padY));
+  view.s = s;
+  view.tx = ((r.width || 800) - g.wallW * s) / 2;
+  view.ty = ((r.height || 600) - g.wallH * s) / 2;
+  applyView();
+}
+
+/* ---------- density curve ---------- */
+
+const CW = 250, CH = 172;
+function curveMax() { return Math.max(60, Math.max(S.dBot, S.dMid, S.dTop) * 1.25); }
+
+function drawCurve() {
+  const dm = curveMax();
+  let s = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = i / 4 * CH;
+    s += '<line x1="0" y1="' + y + '" x2="' + CW + '" y2="' + y + '" stroke="#212a37" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+  }
+  const tx = clamp(S.target / dm, 0, 1) * CW;
+  s += '<line x1="' + tx + '" y1="0" x2="' + tx + '" y2="' + CH +
+    '" stroke="#5f8fd6" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" vector-effect="non-scaling-stroke"/>';
+
+  let path = 'M 0 ' + CH;
+  for (let i = 0; i <= 80; i++) {
+    const t = i / 80;
+    path += ' L ' + (clamp(densityAt(t) / dm, 0, 1) * CW).toFixed(2) + ' ' + ((1 - t) * CH).toFixed(2);
+  }
+  path += ' L 0 0 Z';
+  s += '<path d="' + path + '" fill="#5f8fd6" fill-opacity="0.13" stroke="#7ea9e0" stroke-width="1.6" vector-effect="non-scaling-stroke"/>';
+
+  [[0, 'dBot'], [0.5, 'dMid'], [1, 'dTop']].forEach(a => {
+    const x = clamp(S[a[1]] / dm, 0, 1) * CW, y = (1 - a[0]) * CH;
+    s += '<line x1="0" y1="' + y + '" x2="' + x + '" y2="' + y + '" stroke="#7ea9e0" stroke-width="1" opacity="0.4" vector-effect="non-scaling-stroke"/>';
+    s += '<rect x="' + (x - 5) + '" y="' + (y - 5) + '" width="10" height="10" fill="#0e1219" stroke="#9dc0ea" stroke-width="1.6" vector-effect="non-scaling-stroke"/>';
+  });
+  $('curve').innerHTML = s;
+  $('curveMax').textContent = fmt(dm) + ' DOTS/M2';
+}
+
+function bindCurve() {
+  const el = $('curve');
+  let active = null;
+  const keys = [['dBot', 1], ['dMid', 0.5], ['dTop', 0]];
+  function set(e) {
+    const r = el.getBoundingClientRect();
+    S[active] = Math.round(clamp((e.clientX - r.left) / r.width, 0, 1) * curveMax() * 10) / 10;
+    $(active).value = S[active];
+    drawCurve(); regen();
+  }
+  el.addEventListener('pointerdown', e => {
+    const r = el.getBoundingClientRect();
+    const fy = (e.clientY - r.top) / r.height;
+    let bd = Infinity;
+    keys.forEach(k => { const d = Math.abs(fy - k[1]); if (d < bd) { bd = d; active = k[0]; } });
+    el.setPointerCapture(e.pointerId); set(e); e.preventDefault();
+  });
+  el.addEventListener('pointermove', e => { if (active) set(e); });
+  el.addEventListener('pointerup', () => { active = null; });
+  el.addEventListener('pointercancel', () => { active = null; });
+}
+
+/* ---------- sidebar ---------- */
+
+function drawPanelRows() {
+  const tb = $('panelRows');
+  tb.innerHTML = '';
+  S.panels.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input class="nm" value="' + esc(p.name) + '" data-k="name" data-i="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(p.w) + '" data-k="w" data-i="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(p.h) + '" data-k="h" data-i="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(p.x) + '" data-k="x" data-i="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(p.y) + '" data-k="y" data-i="' + i + '"></td>' +
+      '<td class="del"><button title="Remove panel" data-del="' + i + '">x</button></td>';
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const p = S.panels[+inp.dataset.i], k = inp.dataset.k;
+      if (k === 'name') p.name = inp.value;
+      else if (k === 'w') resize(p, Math.max(1, +inp.value || 1), p.h);
+      else if (k === 'h') resize(p, p.w, Math.max(1, +inp.value || 1));
+      else p[k] = +inp.value || 0;
+      regen();
+    });
+  });
+  tb.querySelectorAll('button[data-del]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (S.panels.length <= 1) return;
+      S.panels.splice(+b.dataset.del, 1);
+      drawPanelRows(); regen(true);
+    });
+  });
+}
+
+function drawFibreRows() {
+  const c = $('fibRows');
+  c.innerHTML = '';
+  FIBRES.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'fib';
+    d.innerHTML =
+      '<input class="sw" type="color" value="' + f.color + '" data-col="' + i + '" title="Colour for this core size">' +
+      '<input class="dia" type="number" min="0.1" step="0.05" value="' + f.d + '" data-d="' + i + '">' +
+      '<input type="range" min="0" max="100" step="1" value="' + S.weights[i] + '" data-w="' + i + '">' +
+      '<span class="pct" data-p="' + i + '">0%</span>' +
+      '<span class="cnt" data-c="' + i + '">0</span>';
+    c.appendChild(d);
+  });
+  c.querySelectorAll('input[data-w]').forEach(inp => {
+    inp.addEventListener('input', () => { S.weights[+inp.dataset.w] = +inp.value; regen(); });
+  });
+  c.querySelectorAll('input[data-col]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      FIBRES[+inp.dataset.col].color = inp.value;
+      renderCanvas(); updateReadouts();
+    });
+  });
+  c.querySelectorAll('input[data-d]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      FIBRES[+inp.dataset.d].d = Math.max(0.05, +inp.value || 0.05);
+      renderCanvas(); updateReadouts();
+    });
+  });
+}
+
+function st(k, v) { return '<div class="st"><em>' + k + '</em><b>' + v + '</b></div>'; }
+
+function updateReadouts() {
+  const wsum = S.weights.reduce((a, b) => a + b, 0) || 1;
+  FIBRES.forEach((f, i) => {
+    const p = document.querySelector('[data-p="' + i + '"]');
+    const c = document.querySelector('[data-c="' + i + '"]');
+    if (p) p.textContent = Math.round(S.weights[i] / wsum * 100) + '%';
+    if (c) c.textContent = stats.counts[i];
+  });
+
+  const g = stats.g;
+  $('status').innerHTML =
+    st('Extents', fmt(g.wallW) + ' x ' + fmt(g.wallH) + ' mm') +
+    st('Panel area', fmt(stats.grossArea, 2) + ' m2') +
+    st('Panels', S.panels.length) +
+    st('Dots', stats.total) +
+    st('Average', fmt(stats.gross, 1) + ' /m2') +
+    st('Profile b/m/t', fmt(S.dBot, 1) + ' / ' + fmt(S.dMid, 1) + ' / ' + fmt(S.dTop, 1)) +
+    st('Seed', S.seed);
+
+  const lg = $('legend');
+  lg.hidden = !S.showSizes;
+  if (S.showSizes) {
+    let h = '<h3>Fibre core</h3>';
+    FIBRES.forEach((f, i) => {
+      h += '<div class="lr"><i style="background:' + f.color + '"></i><span>' + f.d.toFixed(2) + ' mm</span><b>' + stats.counts[i] + '</b></div>';
+    });
+    lg.innerHTML = h;
+  }
+
+  let t = '<tr><th>Panel</th>' + FIBRES.map(f => '<th>' + f.d.toFixed(2) + '</th>').join('') + '<th>All</th><th>m2</th></tr>';
+  stats.perPanel.forEach((row, i) => {
+    t += '<tr><td>' + esc(S.panels[i].name) + '</td>' + row.map(v => '<td>' + v + '</td>').join('') +
+      '<td>' + row.reduce((a, b) => a + b, 0) + '</td><td>' + fmt(g.panels[i].area / 1e6, 2) + '</td></tr>';
+  });
+  t += '<tr><td>Total</td>' + stats.counts.map(v => '<td>' + v + '</td>').join('') +
+    '<td>' + stats.total + '</td><td>' + fmt(stats.grossArea, 2) + '</td></tr>';
+  $('schedule').innerHTML = t;
+}
+
+let pending = false;
+function regen(refit) {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    generate();
+    if (refit) fitView();
+    renderCanvas();
+    updateReadouts();
+  });
+}
+
+/* ---------- exports ---------- */
+
+function download(name, mime, data) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 400);
+}
+
+function buildSVG() {
+  const g = stats.g;
+  const pad = 100;
+  const W = g.wallW + pad * 2, H = g.wallH + pad * 2;
+  const flip = y => pad + (g.wallH - y);
+  let s = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  s += '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + 'mm" height="' + H + 'mm" viewBox="0 0 ' + W + ' ' + H + '">\n';
+  s += '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>\n';
+  s += '<g id="Panels" fill="none" stroke="#000000" stroke-width="1">\n';
+  g.panels.forEach(p => { s += '  <path d="' + panelPath(p, flip, pad) + '"/>\n'; });
+  s += '</g>\n';
+  FIBRES.forEach((f, fi) => {
+    const list = dots.filter(d => d.f === fi);
+    if (!list.length) return;
+    const rr = S.trueScale ? f.d / 2 : f.d / 2 * S.dotScale;
+    s += '<g id="FO-' + f.d.toFixed(2) + '" fill="' + (S.showSizes ? f.color : '#000000') + '">\n';
+    list.forEach(d => {
+      s += '  <circle cx="' + (pad + d.x).toFixed(2) + '" cy="' + flip(d.y).toFixed(2) + '" r="' + rr.toFixed(3) + '"/>\n';
+    });
+    s += '</g>\n';
+  });
+  return s + '</svg>\n';
+}
+
+function buildPreviewSVG() {
+  const g = stats.g;
+  const pad = 400;
+  const W = g.wallW + pad * 2, H = g.wallH + pad * 2;
+  const flip = y => pad + (g.wallH - y);
+  const timing = S.twinkle ? twinkleTiming() : null;
+  const lo = (1 - S.twDepth).toFixed(2);
+
+  let s = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  s += '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '">\n';
+  s += '<style>\n@keyframes tw{0%,100%{opacity:var(--lo,0.4)}46%{opacity:1}}\n' +
+    'g.tw{animation-name:tw;animation-iteration-count:infinite;animation-timing-function:ease-in-out}\n' +
+    '@media (prefers-reduced-motion:reduce){g.tw{animation:none}}\n</style>\n';
+  s += '<defs>';
+  [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
+    s += '<radialGradient id="gl' + i + '">' +
+      '<stop offset="0" stop-color="' + c + '" stop-opacity="0.7"/>' +
+      '<stop offset="0.35" stop-color="' + c + '" stop-opacity="0.2"/>' +
+      '<stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+  });
+  s += '</defs>\n';
+  s += '<rect width="' + W.toFixed(0) + '" height="' + H.toFixed(0) + '" fill="#080b10"/>\n';
+  g.panels.forEach(p => {
+    s += '<path d="' + panelPath(p, flip, pad) + '" fill="#11151d" stroke="#2f3b4c" stroke-width="6"/>\n';
+  });
+  s += dotMarkupAt(flip, pad, true, S.twinkle, timing, lo) + '\n';
+  return s + '</svg>\n';
+}
+
+/* the preview sheet needs the same markup shifted by a page margin */
+function dotMarkupAt(flip, ox, night, tw, timing, lo) {
+  const saved = dots;
+  dots = dots.map(d => ({ x: d.x + ox, y: d.y, f: d.f, b: d.b }));
+  const out = dotMarkup(flip, night, tw, timing, lo);
+  dots = saved;
+  return out;
+}
+
+function buildCSV() {
+  let s = 'panel,index,x_from_panel_left_mm,y_from_panel_bottom_mm,x_wall_mm,y_wall_mm,fibre_dia_mm\n';
+  const seen = {};
+  dots.slice().sort((a, b) => a.p - b.p || b.py - a.py || a.px - b.px).forEach(d => {
+    seen[d.p] = (seen[d.p] || 0) + 1;
+    s += [S.panels[d.p].name, seen[d.p], d.px.toFixed(1), d.py.toFixed(1),
+    d.x.toFixed(1), d.y.toFixed(1), FIBRES[d.f].d.toFixed(2)].join(',') + '\n';
+  });
+  return s;
+}
+
+/* ---------- minimal PDF writer, page units set to mm ---------- */
+
+function wrapText(t, n) {
+  const words = String(t).split(' ');
+  const lines = [];
+  let cur = '';
+  words.forEach(w => {
+    if ((cur + ' ' + w).trim().length > n) { lines.push(cur.trim()); cur = w; }
+    else cur = (cur + ' ' + w).trim();
+  });
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function pdfEsc(t) { return String(t).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+
+function circPath(x, y, r) {
+  const k = 0.5522847498 * r;
+  const f = v => v.toFixed(3);
+  return f(x + r) + ' ' + f(y) + ' m ' +
+    f(x + r) + ' ' + f(y + k) + ' ' + f(x + k) + ' ' + f(y + r) + ' ' + f(x) + ' ' + f(y + r) + ' c ' +
+    f(x - k) + ' ' + f(y + r) + ' ' + f(x - r) + ' ' + f(y + k) + ' ' + f(x - r) + ' ' + f(y) + ' c ' +
+    f(x - r) + ' ' + f(y - k) + ' ' + f(x - k) + ' ' + f(y - r) + ' ' + f(x) + ' ' + f(y - r) + ' c ' +
+    f(x + k) + ' ' + f(y - r) + ' ' + f(x + r) + ' ' + f(y - k) + ' ' + f(x + r) + ' ' + f(y) + ' c f\n';
+}
+
+function hexToRg(h) {
+  const n = parseInt(h.slice(1), 16);
+  return ((n >> 16 & 255) / 255).toFixed(3) + ' ' + ((n >> 8 & 255) / 255).toFixed(3) + ' ' + ((n & 255) / 255).toFixed(3);
+}
+
+const SHEETS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
+
+function buildPDF() {
+  const g = stats.g;
+  const sheet = SHEETS[S.sheet] || SHEETS.A1;
+  const PWpt = (sheet[0] * 2.834645669).toFixed(2), PHpt = (sheet[1] * 2.834645669).toFixed(2);
+  /* everything below is laid out on a virtual A3 sheet and enlarged to fit
+     the chosen paper, so the sheet furniture keeps its proportions */
+  const ps = sheet[0] / 420;
+  const PW = 420, PH = 297;
+  const base = (2.834645669 * ps).toFixed(6);
+  const ml = 20, mr = 10, mt = 10, mb = 10;
+  const tbH = 26;
+  const areaX = ml + 4, areaY = mb + tbH + 8;
+  const areaW = PW - mr - areaX - 4;
+  const areaH = PH - mt - areaY - 6;
+
+  const scales = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500];
+  let den = scales[scales.length - 1];
+  for (let i = 0; i < scales.length; i++) {
+    if (g.wallW / (scales[i] * ps) <= areaW && g.wallH / (scales[i] * ps) <= areaH) { den = scales[i]; break; }
+  }
+  const k = 1 / (den * ps);
+  const ox = areaX + (areaW - g.wallW * k) / 2;
+  const oy = areaY + (areaH - g.wallH * k) / 2;
+
+  const sf = 1;
+  const symR = [0.40, 0.55, 0.72, 0.90].map(v => v / ps);
+  const today = new Date().toISOString().slice(0, 10);
+  const f2 = v => v.toFixed(2);
+
+  /* page one, the drawing */
+  let c = base + ' 0 0 ' + base + ' 0 0 cm\n0 0 0 RG\n';
+  c += '0.4 w\n' + [ml, mb, PW - ml - mr, PH - mb - mt].map(f2).join(' ') + ' re S\n';
+  c += '0.25 w\n' + [ml, mb, PW - ml - mr, tbH].map(f2).join(' ') + ' re S\n';
+
+  c += '0.3 w\n0.15 0.15 0.15 RG\n';
+  g.panels.forEach(p => {
+    p.poly.forEach((v, i) => {
+      c += f2(ox + (p.x + v[0]) * k) + ' ' + f2(oy + (p.y + v[1]) * k) + (i ? ' l\n' : ' m\n');
+    });
+    c += 'h S\n';
+  });
+
+  FIBRES.forEach((f, fi) => {
+    const list = dots.filter(d => d.f === fi);
+    if (!list.length) return;
+    c += (S.showSizes ? hexToRg(f.color) : '0 0 0') + ' rg\n';
+    list.forEach(d => { c += circPath(ox + d.x * k, oy + d.y * k, symR[fi]); });
+  });
+  c += '0 0 0 rg\n';
+
+  g.panels.forEach(p => {
+    c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(ox + (p.x + p.w / 2) * k - 9 * sf) + ' ' +
+      f2(oy + p.y * k - 5) + ' Td (' + pdfEsc(p.name + '  ' + fmt(p.w) + ' x ' + fmt(p.h)) + ') Tj ET\n';
+  });
+
+  const lw = 64 * sf, lh = 34 * sf;
+  const lx = PW - mr - 6 - lw, ly = PH - mt - 6 - lh;
+  c += '0.25 w\n' + [lx, ly, lw, lh].map(f2).join(' ') + ' re S\n';
+  c += 'BT /F1 ' + (2.6 * sf).toFixed(1) + ' Tf ' + f2(lx + 3 * sf) + ' ' + f2(ly + lh - 5 * sf) + ' Td (FIBRE CORE SCHEDULE) Tj ET\n';
+  FIBRES.forEach((f, i) => {
+    const yy = ly + lh - (10 + i * 5.2) * sf;
+    c += (S.showSizes ? hexToRg(f.color) : '0 0 0') + ' rg\n';
+    c += circPath(lx + 5 * sf, yy + 0.9 * sf, symR[i]);
+    c += '0 0 0 rg\n';
+    c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
+      pdfEsc(f.d.toFixed(2) + ' mm dia    ' + stats.counts[i] + ' nr') + ') Tj ET\n';
+  });
+
+  const tb = [
+    ['DRAWING', S.title],
+    ['SCALE', '1 : ' + den + '  at ' + S.sheet + ' landscape'],
+    ['DOTS', stats.total + ' nr over ' + fmt(stats.grossArea, 2) + ' m2 of panel, average ' + fmt(stats.gross, 1) + ' per m2'],
+    ['GRADIENT', 'bottom ' + fmt(S.dBot, 1) + ' / mid ' + fmt(S.dMid, 1) + ' / top ' + fmt(S.dTop, 1) +
+      ' per m2, ' + S.curveMode + ' blend, referenced to overall height ' + fmt(g.wallH) + ' mm'],
+    ['SETTING OUT', 'seed ' + S.seed + ', evenness ' + S.even.toFixed(2) + ', edge keep out ' + fmt(S.margin) + ' mm']
+  ];
+  tb.forEach((row, i) => {
+    const yy = mb + tbH - 5 - i * 4.4;
+    c += 'BT /F1 2.2 Tf ' + f2(ml + 4) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[0]) + ') Tj ET\n';
+    c += 'BT /F1 ' + (i === 0 ? '3.4' : '2.6') + ' Tf ' + f2(ml + 30) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[1]) + ') Tj ET\n';
+  });
+  c += 'BT /F1 2.2 Tf ' + f2(PW - mr - 40) + ' ' + f2(mb + 4) + ' Td (' + pdfEsc(today) + ') Tj ET\n';
+
+  /* page two, the schedule */
+  let c2 = base + ' 0 0 ' + base + ' 0 0 cm\n0.4 w\n0 0 0 RG\n';
+  c2 += [ml, mb, PW - ml - mr, PH - mb - mt].map(f2).join(' ') + ' re S\n';
+  c2 += 'BT /F1 5 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 12) + ' Td (FIBRE OPTIC DOT SCHEDULE) Tj ET\n';
+  c2 += 'BT /F1 3 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 19) + ' Td (' + pdfEsc(S.title) + ') Tj ET\n';
+
+  const cols = [0, 36, 66, 96, 126, 156, 186, 222];
+  const tableR = ml + 6 + cols[7] + 40;
+  const top = PH - mt - 32;
+  const head = ['PANEL'].concat(FIBRES.map(f => f.d.toFixed(2) + ' mm')).concat(['TOTAL', 'AREA m2', 'PANEL SIZE mm']);
+  head.forEach((h, i) => {
+    c2 += 'BT /F1 2.6 Tf ' + f2(ml + 6 + cols[i]) + ' ' + f2(top) + ' Td (' + pdfEsc(h) + ') Tj ET\n';
+  });
+  c2 += '0.25 w\n' + f2(ml + 4) + ' ' + f2(top - 2.5) + ' m ' + f2(tableR) + ' ' + f2(top - 2.5) + ' l S\n';
+
+  stats.perPanel.forEach((row, i) => {
+    const yy = top - 8 - i * 6;
+    const p = g.panels[i];
+    [p.name, row[0], row[1], row[2], row[3], row.reduce((a, b) => a + b, 0),
+    fmt(p.area / 1e6, 2), fmt(p.w) + ' x ' + fmt(p.h)].forEach((v, j) => {
+      c2 += 'BT /F1 3 Tf ' + f2(ml + 6 + cols[j]) + ' ' + f2(yy) + ' Td (' + pdfEsc(v) + ') Tj ET\n';
+    });
+  });
+  const ty = top - 8 - stats.perPanel.length * 6 - 2;
+  c2 += '0.25 w\n' + f2(ml + 4) + ' ' + f2(ty + 4) + ' m ' + f2(tableR) + ' ' + f2(ty + 4) + ' l S\n';
+  ['TOTAL'].concat(stats.counts).concat([stats.total, fmt(stats.grossArea, 2), '']).forEach((v, j) => {
+    c2 += 'BT /F1 3 Tf ' + f2(ml + 6 + cols[j]) + ' ' + f2(ty) + ' Td (' + pdfEsc(v) + ') Tj ET\n';
+  });
+
+  const noteX = tableR + 26;
+  const notes = [
+    'Dot coordinates are issued separately as a CSV, measured from the bottom left corner of each panel bounding box.',
+    'Density gradient: ' + fmt(S.dBot, 1) + ' per m2 at the base of the arrangement, ' + fmt(S.dMid, 1) +
+    ' at mid height and ' + fmt(S.dTop, 1) + ' at the top. The gradient is referenced to the overall height so the panels read as one continuous sky.',
+    'Achieved average ' + fmt(stats.gross, 1) + ' dots per m2 over ' + fmt(stats.grossArea, 2) + ' m2 of panel.',
+    'Pattern generated from seed ' + S.seed + '. The same seed always reproduces the same layout.',
+    'Minimum spacing factor ' + S.even.toFixed(2) + '. No dot is placed within ' + fmt(S.margin) + ' mm of a panel edge.',
+    'Drill sizes to suit the fibre core plus tolerance. Confirm with the fibre supplier before drilling.'
+  ];
+  c2 += 'BT /F1 2.8 Tf ' + f2(noteX) + ' ' + f2(top) + ' Td (NOTES) Tj ET\n';
+  c2 += '0.25 w\n' + f2(noteX) + ' ' + f2(top - 2.5) + ' m ' + f2(PW - mr - 4) + ' ' + f2(top - 2.5) + ' l S\n';
+  let ny = top - 8;
+  notes.forEach((n, i) => {
+    wrapText(n, 72).forEach((ln, j) => {
+      c2 += 'BT /F1 2.6 Tf ' + f2(noteX + (j ? 5 : 0)) + ' ' + f2(ny) + ' Td (' +
+        pdfEsc(j ? ln : (i + 1) + '.  ' + ln) + ') Tj ET\n';
+      ny -= 4;
+    });
+    ny -= 2.5;
+  });
+
+  const page = n => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PWpt + ' ' + PHpt +
+    '] /Resources << /Font << /F1 7 0 R >> >> /Contents ' + n + ' 0 R >>';
+  const objs = [];
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2] = '<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>';
+  objs[3] = page(4);
+  objs[4] = '<< /Length ' + c.length + ' >>\nstream\n' + c + 'endstream';
+  objs[5] = page(6);
+  objs[6] = '<< /Length ' + c2.length + ' >>\nstream\n' + c2 + 'endstream';
+  objs[7] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+
+  let out = '%PDF-1.4\n';
+  const off = [];
+  for (let i = 1; i <= 7; i++) { off[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+  const xref = out.length;
+  out += 'xref\n0 8\n0000000000 65535 f \n';
+  for (let i = 1; i <= 7; i++) out += String(off[i]).padStart(10, '0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
+/* ---------- shareable state ---------- */
+
+function panelSig(list) {
+  return JSON.stringify(list.map(p => [p.name, Math.round(p.x), Math.round(p.y), Math.round(p.w), Math.round(p.h)]));
+}
+
+function encodeState() {
+  const o = Object.assign({}, S, { dias: FIBRES.map(f => f.d), cols: FIBRES.map(f => f.color) });
+  if (panelSig(S.panels) === panelSig(DRAWING_PANELS)) delete o.panels;
+  const raw = btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  return raw.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function applyState(code) {
+  const b64 = code.replace(/-/g, '+').replace(/_/g, '/');
+  const o = JSON.parse(decodeURIComponent(escape(atob(b64))));
+  Object.keys(o).forEach(k => { if (k in S) S[k] = o[k]; });
+  if (!o.panels) S.panels = clonePanels(DRAWING_PANELS);
+  if (Array.isArray(o.dias)) o.dias.forEach((d, i) => { if (FIBRES[i]) FIBRES[i].d = d; });
+  if (Array.isArray(o.cols)) o.cols.forEach((c, i) => { if (FIBRES[i]) FIBRES[i].color = c; });
+}
+
+function readHash() {
+  const hash = (location.hash || '').replace(/^#/, '');
+  if (!hash) return false;
+  const parts = hash.split('&');
+  let loaded = false;
+  parts.forEach(p => {
+    if (p === 'present') setPresent(true);
+    else if (p.length > 8) { try { applyState(p); loaded = true; } catch (err) { /* not a state blob */ } }
+  });
+  return loaded;
+}
+
+function shareLink() {
+  const base = location.href.split('#')[0];
+  const url = base + '#' + encodeState() + (document.body.classList.contains('present') ? '&present' : '');
+  const btn = $('shareLink');
+  const done = () => {
+    const was = btn.textContent;
+    btn.textContent = 'Link copied';
+    setTimeout(() => { btn.textContent = was; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, () => fallbackCopy(url, done));
+  } else fallbackCopy(url, done);
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+  ta.remove();
+  if (ok) done(); else window.prompt('Copy this link', text);
+}
+
+function setPresent(on) {
+  document.body.classList.toggle('present', on);
+  $('exitPresent').hidden = !on;
+  if (stats) { fitView(); renderCanvas(); }
+}
+
+/* ---------- wiring ---------- */
+
+function bindNum(id, key, after) {
+  const el = $(id);
+  el.value = S[key];
+  el.addEventListener('input', () => {
+    S[key] = el.type === 'number' ? (+el.value || 0) : el.value;
+    if (after) after();
+    regen();
+  });
+}
+
+function slugTitle() {
+  return (S.title || 'fibre-optic-layout').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
+}
+
+function zoomBy(k) {
+  const r = host.getBoundingClientRect();
+  const mx = r.width / 2, my = r.height / 2;
+  view.tx = mx - (mx - view.tx) * k;
+  view.ty = my - (my - view.ty) * k;
+  view.s *= k;
+  applyView();
+}
+
+function setMode(m) {
+  S.mode = m;
+  document.body.classList.toggle('sheet', m === 'sheet');
+  $('modeNight').setAttribute('aria-pressed', m === 'night');
+  $('modeSheet').setAttribute('aria-pressed', m === 'sheet');
+  renderCanvas();
+}
+
+function syncInputs() {
+  ['margin', 'dBot', 'dMid', 'dTop', 'target', 'seed', 'title'].forEach(k => { $(k).value = S[k]; });
+  $('curveMode').value = S.curveMode;
+  $('sheet').value = S.sheet;
+  $('even').value = S.even; $('evenVal').textContent = S.even.toFixed(2);
+  $('bias').value = S.bias; $('biasVal').textContent = (S.bias > 0 ? '+' : '') + S.bias.toFixed(1);
+  $('dotScale').value = S.dotScale; $('dotScaleVal').textContent = S.dotScale + 'x';
+  $('glow').value = S.glow; $('glowVal').textContent = S.glow.toFixed(1) + 'x';
+  $('starColor').value = S.starColor;
+  $('glowColor').value = S.glowColor;
+  $('twinkle').checked = S.twinkle;
+  $('twSpeed').value = S.twSpeed; $('twSpeedVal').textContent = Number(S.twSpeed).toFixed(2) + 'x';
+  $('twDepth').value = S.twDepth; $('twDepthVal').textContent = Number(S.twDepth).toFixed(2);
+  $('showDims').checked = S.showDims;
+  $('showSizes').checked = S.showSizes;
+  $('trueScale').checked = S.trueScale;
+}
+
+function init() {
+  drawPanelRows();
+  drawFibreRows();
+  bindCurve();
+
+  bindNum('margin', 'margin');
+  bindNum('dBot', 'dBot', drawCurve);
+  bindNum('dMid', 'dMid', drawCurve);
+  bindNum('dTop', 'dTop', drawCurve);
+  bindNum('target', 'target', drawCurve);
+  bindNum('seed', 'seed');
+  bindNum('title', 'title');
+
+  $('curveMode').addEventListener('change', e => { S.curveMode = e.target.value; drawCurve(); regen(); });
+  $('sheet').addEventListener('change', e => { S.sheet = e.target.value; });
+
+  $('even').addEventListener('input', e => {
+    S.even = +e.target.value; $('evenVal').textContent = S.even.toFixed(2); regen();
+  });
+  $('bias').addEventListener('input', e => {
+    S.bias = +e.target.value; $('biasVal').textContent = (S.bias > 0 ? '+' : '') + S.bias.toFixed(1); regen();
+  });
+  $('dotScale').addEventListener('input', e => {
+    S.dotScale = +e.target.value; $('dotScaleVal').textContent = S.dotScale + 'x'; renderCanvas();
+  });
+  $('glow').addEventListener('input', e => {
+    S.glow = +e.target.value; $('glowVal').textContent = S.glow.toFixed(1) + 'x'; renderCanvas();
+  });
+  $('starColor').addEventListener('input', e => { S.starColor = e.target.value; renderCanvas(); });
+  $('glowColor').addEventListener('input', e => { S.glowColor = e.target.value; renderCanvas(); });
+  $('twinkle').addEventListener('change', e => { S.twinkle = e.target.checked; renderCanvas(); });
+  $('twSpeed').addEventListener('input', e => {
+    S.twSpeed = +e.target.value; $('twSpeedVal').textContent = S.twSpeed.toFixed(2) + 'x'; renderCanvas();
+  });
+  $('twDepth').addEventListener('input', e => {
+    S.twDepth = +e.target.value; $('twDepthVal').textContent = S.twDepth.toFixed(2); renderCanvas();
+  });
+  $('showDims').addEventListener('change', e => { S.showDims = e.target.checked; renderCanvas(); });
+  $('showSizes').addEventListener('change', e => { S.showSizes = e.target.checked; renderCanvas(); updateReadouts(); });
+  $('trueScale').addEventListener('change', e => { S.trueScale = e.target.checked; });
+
+  $('modeNight').addEventListener('click', () => setMode('night'));
+  $('modeSheet').addEventListener('click', () => setMode('sheet'));
+
+  $('reseed').addEventListener('click', () => {
+    S.seed = Math.floor(Math.random() * 99999);
+    $('seed').value = S.seed;
+    regen();
+  });
+
+  $('addPanel').addEventListener('click', () => {
+    const g = layout();
+    S.panels.push({ name: 'P' + (S.panels.length + 1), x: g.wallW + 200, y: 0, w: 1200, h: 2700, poly: rect(1200, 2700) });
+    drawPanelRows(); regen(true);
+  });
+  $('resetPanels').addEventListener('click', () => {
+    S.panels = clonePanels(DRAWING_PANELS);
+    drawPanelRows(); regen(true);
+  });
+
+  $('normalize').addEventListener('click', () => {
+    const avg = profileAverage();
+    if (avg <= 0) return;
+    const f = S.target / avg;
+    ['dBot', 'dMid', 'dTop'].forEach(k => { S[k] = Math.round(S[k] * f * 10) / 10; $(k).value = S[k]; });
+    drawCurve(); regen();
+  });
+
+  $('expSvg').addEventListener('click', () => download(slugTitle() + '.svg', 'image/svg+xml', buildSVG()));
+  $('expCsv').addEventListener('click', () => download(slugTitle() + '-coordinates.csv', 'text/csv', buildCSV()));
+  $('expPreview').addEventListener('click', () => download(slugTitle() + '-preview.svg', 'image/svg+xml', buildPreviewSVG()));
+  $('expPdf').addEventListener('click', () => download(slugTitle() + '.pdf', 'application/pdf', buildPDF()));
+
+  $('saveCfg').addEventListener('click', () => {
+    download(slugTitle() + '-setup.json', 'application/json',
+      JSON.stringify(Object.assign({}, S, {
+        dias: FIBRES.map(f => f.d), cols: FIBRES.map(f => f.color)
+      })));
+  });
+  $('loadCfg').addEventListener('click', () => $('cfgFile').click());
+  $('cfgFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const o = JSON.parse(r.result);
+        Object.keys(o).forEach(k => { if (k in S) S[k] = o[k]; });
+        if (Array.isArray(o.dias)) o.dias.forEach((d, i) => { if (FIBRES[i]) FIBRES[i].d = d; });
+        if (Array.isArray(o.cols)) o.cols.forEach((c, i) => { if (FIBRES[i]) FIBRES[i].color = c; });
+        syncInputs(); drawPanelRows(); drawFibreRows(); drawCurve(); regen(true);
+      } catch (err) { alert('That file could not be read as a saved setup.'); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  let dragging = false, lx = 0, ly = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    canvas.classList.add('drag'); canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    view.tx += e.clientX - lx; view.ty += e.clientY - ly;
+    lx = e.clientX; ly = e.clientY; applyView();
+  });
+  const stop = () => { dragging = false; canvas.classList.remove('drag'); };
+  canvas.addEventListener('pointerup', stop);
+  canvas.addEventListener('pointercancel', stop);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = host.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const k = Math.exp(-e.deltaY * 0.0015);
+    view.tx = mx - (mx - view.tx) * k;
+    view.ty = my - (my - view.ty) * k;
+    view.s *= k;
+    applyView();
+  }, { passive: false });
+
+  $('present').addEventListener('click', () => setPresent(true));
+  $('exitPresent').addEventListener('click', () => setPresent(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('present')) setPresent(false);
+  });
+  $('shareLink').addEventListener('click', shareLink);
+
+  $('fit').addEventListener('click', () => fitView());
+  $('zoomIn').addEventListener('click', () => zoomBy(1.25));
+  $('zoomOut').addEventListener('click', () => zoomBy(0.8));
+
+  new ResizeObserver(() => { if (stats) renderCanvas(); }).observe(host);
+
+  if (readHash()) { drawPanelRows(); drawFibreRows(); }
+  syncInputs();
+  drawCurve();
+  generate();
+  fitView();
+  renderCanvas();
+  updateReadouts();
+}
+
+init();
+
+</script>
+</body>
+</html>
