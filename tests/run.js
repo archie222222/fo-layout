@@ -345,6 +345,43 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok('preview carries the twinkle CSS', /@keyframes fotg0/.test(p1));
 
   /* ---------------------------------------------------------------- */
+  group('branding');
+  /* the logo is embedded path data, not a linked file, because index.html has
+     to stay a single self contained page */
+  ok('header carries the logo, four paths and three gradients', (() => {
+    const l = doc.getElementById('cgLogo');
+    return l.querySelectorAll('path').length === 4 &&
+      l.querySelectorAll('radialGradient').length === 3;
+  })());
+  ok('logo gradient ids cannot collide with the dot and crystal gradients',
+    qsa('#cgLogo radialGradient').every(g => /^cgg\d$/.test(g.id)));
+  ok('supplier and developer credited in the app',
+    /Creation Gulf/.test(doc.querySelector('.credit').textContent) &&
+    /Archie A\. Apa/.test(doc.querySelector('.credit').textContent));
+
+  const brandPdf = Buffer.from(await (ev('buildPDF()')).arrayBuffer()).toString('latin1');
+  ok('PDF title block names the supplier and the author',
+    /\(Creation Gulf\)/.test(brandPdf) && /\(Archie A\. Apa\)/.test(brandPdf));
+  ok('PDF draws the logo in its brand colours, not just as text', (() => {
+    const cols = ['0.263 0.580 0.804', '0.314 0.722 0.282', '0.953 0.533 0.141'];
+    return cols.every(c => brandPdf.includes(c + ' rg'));
+  })());
+  ok('logo geometry lands inside the sheet frame', (() => {
+    /* virtual A3 is 420 wide with a 10 right margin, so nothing may pass 410 */
+    const xs = (brandPdf.match(/^(-?\d+\.\d{3}) -?\d+\.\d{3} [ml]$/gm) || [])
+      .map(l => parseFloat(l));
+    return xs.length > 50 && Math.max.apply(null, xs) < 410 && Math.min.apply(null, xs) > 0;
+  })());
+
+  ok('the client preview carries the logo', ev('buildPreviewSVG()').includes('Creation Gulf'));
+  /* the fabrication file goes to a machine, so it gets credit in metadata and
+     no geometry that is not a hole */
+  ok('the fabrication SVG credits without drawing', (() => {
+    const f = ev('buildSVG()');
+    return /<desc>[^<]*Creation Gulf[^<]*<\/desc>/.test(f) && !f.includes('cgg0');
+  })());
+
+  /* ---------------------------------------------------------------- */
   group('share link');
   ev('S.seed=777; S.dTop=70; S.starColor="#9fd8ff"; S.mode="afternoon"');
   ev('S.crysAll=12; S.crysPer=[12,12,3,12,12,12]; generate()');

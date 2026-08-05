@@ -47,6 +47,8 @@ header{
   padding:0 16px;height:52px;flex:0 0 auto;overflow-x:auto;
   background:var(--surface);border-bottom:1px solid var(--line);
 }
+.cglogo{display:flex;align-items:center;padding-right:16px;border-right:1px solid var(--line)}
+.cglogo svg{display:block}
 .brand{display:flex;flex-direction:column;line-height:1.15}
 .brand b{font-weight:600;font-size:13.5px;letter-spacing:.01em}
 .brand span{font-family:var(--mono);font-size:10.5px;color:var(--text-faint);letter-spacing:.06em;text-transform:uppercase}
@@ -145,6 +147,11 @@ input[type=range]:hover::-moz-range-thumb{background:var(--accent)}
 .btnrow .btn{flex:1;text-align:center}
 
 .hint{color:var(--text-faint);font-size:11px;line-height:1.45;margin:9px 0 0}
+
+.credit{border-bottom:0}
+.credit p{margin:0 0 3px;color:var(--text-faint);font-size:11px;line-height:1.5}
+.credit p:last-child{margin-bottom:0}
+.credit b{font-weight:500;color:var(--text-dim)}
 
 /* panel table */
 table.panels{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
@@ -270,6 +277,7 @@ body.present header{display:none}
 <body>
 
 <header>
+  <div class="cglogo" id="cgLogo" title="Creation Gulf"></div>
   <div class="brand">
     <b>Fibre Optic Dot Layout</b>
     <span>Starry sky setting out</span>
@@ -440,6 +448,11 @@ body.present header{display:none}
     <p class="hint">The link carries every setting including the seed, so whoever opens it lands on exactly what you are looking at, rendered at their own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> to open it with the controls hidden.</p>
   </div>
 
+  <div class="grp credit">
+    <p>Fibre optic lighting system by <b>Creation Gulf</b></p>
+    <p>Setting out tool by <b>Archie A. Apa</b></p>
+  </div>
+
 </aside>
 
 <div class="stage">
@@ -508,6 +521,96 @@ const FIG = {
   [-0.091, 0.986], [-0.091, 1.000], [-0.014, 1.000], [-0.030, 0.982],
   [-0.033, 0.845], [-0.017, 0.660], [-0.010, 0.508]]
 };
+
+/* Creation Gulf identity, traced from images/CG Black.svg. Embedded rather than
+   linked so index.html stays a single self contained file. Three gradient marks
+   plus the wordmark; the two supplied variants differ only in the wordmark fill,
+   so one set of paths serves both. Marks carry a flat colour too, used by the PDF
+   writer, which has no shading dictionaries. */
+const CG = {
+  vb: [124, 847, 416, 107],
+  word: "m143.85 877.93c-7.59 7.82-11.71 18.27-11.71 29.14 0 11.83 4.01 22.16 12.76 30.08 8.24 7.5 18.8 11.72 29.89 11.72 6.44 0 11.18-1.58 18.05-3.69v-24.81c-4.34 5.17-10.89 8.44-17.63 8.44-12.87 0-21.53-9.07-21.53-21.63 0-12.36 8.54-22.07 21.21-22.07 7.06 0 13.72 3.06 17.95 8.77v-24.8c-6.14-2.54-12.05-4.01-18.69-4.01-11.18 0-22.49 4.85-30.3 12.86zm118.13 12.89c-13.68 0-24.14 6.57-28.17 17.93v-16.89h-3.7c-7.48 0-13.81 2.96-17.52 9.62h-0.21v-8.87h-18.32v54.14h18.32v-21.84c0-9.29 2.65-16.35 13.29-16.35 2.8 0 5.21 0.29 7.67 1.54-0.86 2.93-1.35 6.15-1.35 9.64 0 18.68 13.42 28.81 31.36 28.81 12.35 0 24.48-5.8 27.54-18.58h-18.47c-2.1 3.6-5.06 4.97-9.17 4.97-7.93 0-12.03-4.23-12.03-12.03h40.42v-2.01c0-18.47-10.88-30.08-29.66-30.08zm-10.46 21c1.17-5.6 5.81-8.54 11.4-8.54 5.18 0 9.93 3.37 10.88 8.54zm83.46-13.93c-4.01-4.75-10.56-7.07-16.79-7.07-16.03 0-27.13 13.3-27.13 28.81 0 15.51 11.3 28.92 27.34 28.92 6.34 0 12.99-2.42 16.36-7.81h0.22v6.01h19.22v-54.14h-19.22zm-11.73 33.99c-7.8 0-12.33-5.28-12.33-12.14 0-6.64 4.53-12.24 12.33-12.24 7.83 0 12.37 5.6 12.37 12.24 0 6.86-4.54 12.14-12.37 12.14zm56.58-50.16h-19.22v10.9h-5.56v15.83h5.56v38.61h19.22v-38.61h6.72v-15.83h-6.72zm7.53 65.04h20.17v-54.14h-20.17zm52.35-55.94c-17.43 0-32.62 10.45-32.62 28.92 0 18.47 15.29 28.82 32.62 28.82 17.4 0 32.61-10.45 32.61-28.82 0-18.47-15.21-28.92-32.61-28.92zm0 41.06c-7.83 0-12.36-5.28-12.36-12.14 0-6.64 4.53-12.24 12.36-12.24 7.8 0 12.34 5.6 12.34 12.24 0 6.86-4.54 12.14-12.34 12.14zm69.4-41.06c-7.5 0-12.88 2.22-17.32 8.76h-0.21v-6.96h-19.72v54.14h19.72v-28.07c0-6.75 2.23-12.56 10.03-12.56 9.51 0 8.66 9.07 8.66 14.25v26.38h19.21v-33.45c0-13.31-5.81-22.49-20.37-22.49z",
+  marks: [
+    { flat: "#4394cd", tf: "-6.469,11.809,-11.809,-6.469,398.858,872.773",
+      stops: [{"o":"0","c":"#7dd2f5"},{"o":".483","c":"#4394cd"},{"o":"1","c":"#0956a4"}],
+      d: "m391.46 888.82c-6.53-3.57-8.92-11.76-5.33-18.3 3.58-6.52 11.75-8.91 18.28-5.34 6.53 3.58 8.92 11.77 5.34 18.3-3.58 6.52-11.75 8.92-18.29 5.34z" },
+    { flat: "#50b848", tf: "-6.469,11.809,-11.809,-6.469,371.903,861.464",
+      stops: [{"o":"0","c":"#fcee21"},{"o":".27","c":"#a6d335"},{"o":"1","c":"#50b848"}],
+      d: "m364.51 877.52c-6.53-3.58-8.93-11.76-5.35-18.29 3.57-6.53 11.77-8.92 18.3-5.36 6.54 3.59 8.93 11.78 5.33 18.3-3.57 6.53-11.76 8.93-18.28 5.35z" },
+    { flat: "#f38824", tf: "-6.47,11.812,-11.812,-6.47,344.944,872.774",
+      stops: [{"o":"0","c":"#fcee21"},{"o":".483","c":"#f38824"},{"o":"1","c":"#eb2227"}],
+      d: "m337.54 888.82c-6.53-3.57-8.91-11.76-5.33-18.3 3.58-6.52 11.76-8.91 18.28-5.34 6.54 3.58 8.94 11.77 5.36 18.3-3.59 6.52-11.77 8.92-18.31 5.34z" }
+  ]
+};
+
+/* the logo as inline SVG. Gradient ids are prefixed so they cannot collide
+   with the dot and crystal gradients, and the wordmark colour is passed in
+   because the header is dark while a light surface would need the black
+   variant. */
+function cgLogoSVG(word, h, x, y) {
+  const vb = CG.vb, w = h * vb[2] / vb[3];
+  const at = x === undefined ? '' : ' x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '"';
+  let defs = '', body = '';
+  CG.marks.forEach((m, i) => {
+    defs += '<radialGradient id="cgg' + i + '" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"' +
+      ' gradientTransform="matrix(' + m.tf + ')">' +
+      m.stops.map(s => '<stop offset="' + s.o + '" stop-color="' + s.c + '"/>').join('') +
+      '</radialGradient>';
+    body += '<path d="' + m.d + '" fill="url(#cgg' + i + ')"/>';
+  });
+  body += '<path d="' + CG.word + '" fill="' + word + '"/>';
+  return '<svg' + at + ' viewBox="' + vb.join(' ') + '" width="' + w.toFixed(1) + '" height="' + h +
+    '" role="img" aria-label="Creation Gulf"><defs>' + defs + '</defs>' + body + '</svg>';
+}
+
+/* The same paths as PDF operators. The source uses only relative m, c, h, v
+   and z, so the whole vocabulary is four cases plus close. SVG is y down and
+   PDF is y up, hence the flip through the viewBox height. SVG fills nonzero
+   by default and so does PDF's f, so the wordmark counters stay as holes
+   without any special handling. */
+function cgPathToPDF(d, bx, by, bh) {
+  const vb = CG.vb, k = bh / vb[3];
+  const X = sx => (bx + (sx - vb[0]) * k).toFixed(3);
+  const Y = sy => (by + (vb[1] + vb[3] - sy) * k).toFixed(3);
+  const tok = d.match(/[mchvz]|-?\d*\.?\d+/gi) || [];
+  let out = '', x = 0, y = 0, sxs = 0, sys = 0, i = 0, cmd = '';
+  const num = () => parseFloat(tok[i++]);
+  while (i < tok.length) {
+    if (/[mchvz]/i.test(tok[i])) cmd = tok[i++];
+    if (cmd === 'm') {
+      x += num(); y += num(); sxs = x; sys = y;
+      out += X(x) + ' ' + Y(y) + ' m\n';
+      cmd = 'l';                       /* further pairs after m are linetos */
+    } else if (cmd === 'l') {
+      x += num(); y += num();
+      out += X(x) + ' ' + Y(y) + ' l\n';
+    } else if (cmd === 'c') {
+      const x1 = x + num(), y1 = y + num(), x2 = x + num(), y2 = y + num();
+      x += num(); y += num();
+      out += X(x1) + ' ' + Y(y1) + ' ' + X(x2) + ' ' + Y(y2) + ' ' + X(x) + ' ' + Y(y) + ' c\n';
+    } else if (cmd === 'h') {
+      x += num();
+      out += X(x) + ' ' + Y(y) + ' l\n';
+    } else if (cmd === 'v') {
+      y += num();
+      out += X(x) + ' ' + Y(y) + ' l\n';
+    } else if (cmd === 'z') {
+      out += 'h\n'; x = sxs; y = sys;
+    } else { i++; }
+  }
+  return out;
+}
+
+/* wordmark in black, marks in one flat colour each. Real radial shadings
+   would mean shading dictionaries for three 4mm marks that read as solid
+   at title block size. */
+function cgLogoPDF(bx, by, bh) {
+  let c = '';
+  CG.marks.forEach(m => {
+    c += hexToRg(m.flat) + ' rg\n' + cgPathToPDF(m.d, bx, by, bh) + 'f\n';
+  });
+  return c + '0 0 0 rg\n' + cgPathToPDF(CG.word, bx, by, bh) + 'f\n';
+}
 
 function figureShapes() {
   const head = [];
@@ -1432,6 +1535,10 @@ function buildSVG() {
   const flip = y => pad + (g.wallH - y);
   let s = '<?xml version="1.0" encoding="UTF-8"?>\n';
   s += '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + 'mm" height="' + H + 'mm" viewBox="0 0 ' + W + ' ' + H + '">\n';
+  /* credited in metadata rather than drawn. This file goes to a CNC or a
+     setting out table, so it gets no geometry that is not a hole. */
+  s += '<title>' + esc(S.title) + '</title>\n';
+  s += '<desc>Fibre optic lighting system by Creation Gulf. Setting out by Archie A. Apa.</desc>\n';
   s += '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>\n';
   s += '<g id="Panels" fill="none" stroke="#000000" stroke-width="1">\n';
   g.panels.forEach(p => { s += '  <path d="' + panelPath(p, flip, pad) + '"/>\n'; });
@@ -1489,6 +1596,11 @@ function buildPreviewSVG() {
   s += shiftedMarkup(pad, () => dotMarkup(flip, T, !!timing)) + '\n';
   s += shiftedMarkup(pad, () => crystalMarkup(flip, T, !!timing)) + '\n';
   s += figureSVG(flip, pad, T.figure) + '\n';
+  /* this is the file that goes to a client, so it carries the mark. Sits in
+     the bottom margin, wordmark picked to suit the sheet it lands on. */
+  const lh = pad * 0.42, lw = lh * CG.vb[2] / CG.vb[3];
+  s += cgLogoSVG(T.lit ? '#ffffff' : '#000000', lh,
+    W - pad - lw, H - pad + (pad - lh) / 2) + '\n';
   return s + '</svg>\n';
 }
 
@@ -1709,13 +1821,27 @@ function buildPDF() {
     c += 'BT /F1 2.2 Tf ' + f2(ml + 4) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[0]) + ') Tj ET\n';
     c += 'BT /F1 ' + (i === 0 ? '3.4' : '2.6') + ' Tf ' + f2(ml + 30) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[1]) + ') Tj ET\n';
   });
-  c += 'BT /F1 2.2 Tf ' + f2(PW - mr - 40) + ' ' + f2(mb + 4) + ' Td (' + pdfEsc(today) + ') Tj ET\n';
+  /* right hand end of the title block: supplier, author and date in a second
+     column, with the logo outboard of them and vertically centred in the block */
+  [['SUPPLIER', 'Creation Gulf'],
+  ['DRAWN BY', 'Archie A. Apa'],
+  ['DATE', today]].forEach((row, i) => {
+    const yy = mb + tbH - 5 - i * 4.4;
+    c += 'BT /F1 2.2 Tf ' + f2(ml + 230) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[0]) + ') Tj ET\n';
+    c += 'BT /F1 2.6 Tf ' + f2(ml + 258) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[1]) + ') Tj ET\n';
+  });
+  const lgH = 14, lgW = lgH * CG.vb[2] / CG.vb[3];
+  c += cgLogoPDF(PW - mr - 4 - lgW, mb + (tbH - lgH) / 2, lgH);
 
   /* page two, the schedule */
   let c2 = base + ' 0 0 ' + base + ' 0 0 cm\n0.4 w\n0 0 0 RG\n';
   c2 += [ml, mb, PW - ml - mr, PH - mb - mt].map(f2).join(' ') + ' re S\n';
   c2 += 'BT /F1 5 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 12) + ' Td (FIBRE OPTIC DOT SCHEDULE) Tj ET\n';
   c2 += 'BT /F1 3 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 19) + ' Td (' + pdfEsc(S.title) + ') Tj ET\n';
+  const lg2 = 10, lg2W = lg2 * CG.vb[2] / CG.vb[3];
+  c2 += cgLogoPDF(PW - mr - 6 - lg2W, PH - mt - 8 - lg2, lg2);
+  c2 += 'BT /F1 2.2 Tf ' + f2(PW - mr - 6 - lg2W) + ' ' + f2(PH - mt - 12 - lg2) +
+    ' Td (' + pdfEsc('Supplier: Creation Gulf    Drawn by: Archie A. Apa') + ') Tj ET\n';
 
   const cols = [0, 30, 56, 82, 108, 134, 164, 192, 222];
   const tableR = ml + 6 + cols[8] + 40;
@@ -1749,7 +1875,8 @@ function buildPDF() {
     'Achieved average ' + fmt(stats.gross, 1) + ' dots per m2 over ' + fmt(stats.grossArea, 2) + ' m2 of panel.',
     'Pattern generated from seed ' + S.seed + '. The same seed always reproduces the same layout.',
     'Minimum spacing factor ' + S.even.toFixed(2) + '. No dot is placed within ' + fmt(S.margin) + ' mm of a panel edge.',
-    'Drill sizes to suit the fibre core plus tolerance. Confirm with the fibre supplier before drilling.',
+    'Fibre optic lighting system supplied by Creation Gulf. Setting out by Archie A. Apa.',
+    'Drill sizes to suit the fibre core plus tolerance. Confirm with Creation Gulf before drilling.',
     'Crystals, ' + stats.crysTotal + ' nr, are shown as open rings marking position only. The ring is ' +
     'an illustration and is not a stated size or type. Confirm the crystal, its fixing and how it is lit ' +
     'with the supplier before setting out. They are scattered at random, ' + crysBiasWords() + '.'
@@ -1922,6 +2049,9 @@ function syncInputs() {
 }
 
 function init() {
+  /* header sits on a dark surface whatever the canvas theme, so the wordmark
+     is always the white variant */
+  $('cgLogo').innerHTML = cgLogoSVG('#ffffff', 26);
   drawPanelRows();
   drawFibreRows();
   drawCrystalRows();
