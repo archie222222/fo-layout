@@ -365,7 +365,7 @@ body.present header{display:none}
     <div id="crysRows" style="margin-top:12px"></div>
     <div class="row" style="margin-top:14px"><label for="crysBias">Distribution</label><b id="crysBiasVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.00</b></div>
     <input type="range" id="crysBias" min="-1" max="1" step="0.05" value="0" style="width:100%">
-    <p class="hint">The top slider sets every panel at once. The rows below override it panel by panel. Crystals are scattered evenly at random rather than following the density gradient, and they respect the same edge keep out as the fibres.</p>
+    <p class="hint">The top slider sets every panel at once. The rows below override it panel by panel. Distribution decides where those crystals sit up the wall, on their own gradient separate from the fibres and referenced to the overall height, so the six panels read as one sky. At 0 they scatter evenly. They respect the same edge keep out as the fibres.</p>
     <p class="hint">Symbol size is for illustration only and carries no unit. It changes how the crystal reads on screen and in the preview, nothing else. No crystal dimension is issued on any drawing or schedule. Confirm the crystal, its fixing and how it is lit with the supplier.</p>
   </div>
 
@@ -1573,6 +1573,15 @@ function hexToRg(h) {
 
 const SHEETS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] };
 
+/* the sheet should record how the scatter was made, not just that it was
+   random, so the drawing can be reproduced from what is printed on it */
+function crysBiasWords() {
+  const b = S.crysBias;
+  if (!b) return 'spread evenly over the panel area, on their own distribution separate from the fibre density gradient';
+  return 'weighted ' + Math.abs(b).toFixed(2) + ' toward the ' + (b > 0 ? 'top' : 'bottom') +
+    ' of the arrangement, on their own distribution separate from the fibre density gradient';
+}
+
 function buildPDF() {
   const g = stats.g;
   const sheet = SHEETS[S.sheet] || SHEETS.A1;
@@ -1729,7 +1738,7 @@ function buildPDF() {
     'Drill sizes to suit the fibre core plus tolerance. Confirm with the fibre supplier before drilling.',
     'Crystals, ' + stats.crysTotal + ' nr, are shown as open rings marking position only. The ring is ' +
     'an illustration and is not a stated size or type. Confirm the crystal, its fixing and how it is lit ' +
-    'with the supplier before setting out. They are scattered at random and do not follow the density gradient.'
+    'with the supplier before setting out. They are scattered at random, ' + crysBiasWords() + '.'
   ];
   c2 += 'BT /F1 2.8 Tf ' + f2(noteX) + ' ' + f2(top) + ' Td (NOTES) Tj ET\n';
   c2 += '0.25 w\n' + f2(noteX) + ' ' + f2(top - 2.5) + ' m ' + f2(PW - mr - 4) + ' ' + f2(top - 2.5) + ' l S\n';

@@ -296,6 +296,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return !quoted && /Confirm the crystal, its fixing and how it is lit/.test(t) &&
       /size by supplier/.test(t);
   })());
+  ok('PDF records how the crystals were distributed', (() => {
+    const t = pdf.toString('latin1');
+    return /spread evenly over the panel area/.test(t) && !/do not follow the density gradient/.test(t);
+  })());
   ok('PDF has two pages', /\/Count 2/.test(pdf.toString('latin1')));
   for (const sheetSize of ['A4', 'A3', 'A2', 'A1', 'A0']) {
     ev('S.sheet="' + sheetSize + '"');
