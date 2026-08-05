@@ -1,0 +1,277 @@
+/* Regression suite. Run with: npm test
+   Every check that caught a real bug during development is kept here. */
+
+const { boot, ready } = require('./harness');
+
+let pass = 0, fail = 0;
+const group = name => console.log('\n' + name);
+function ok(label, cond, detail) {
+  if (cond) { pass++; console.log('  ok   ' + label + (detail ? '   ' + detail : '')); }
+  else { fail++; console.log('  FAIL ' + label + (detail ? '   ' + detail : '')); }
+}
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+(async () => {
+  const h = await ready(boot());
+  const { ev, doc, $, qsa, settle, fire } = h;
+
+  /* ---------------------------------------------------------------- */
+  group('panel geometry, traced from EAU-SD-DV-GF-EL-00-003.1 at 1:50');
+  const widths = ev('S.panels.map(p=>Math.round(p.w)).join()');
+  ok('widths match the dimensioned drawing', widths === '898,900,1162,2013,1065,2034', widths);
+  ok('six panels', ev('S.panels.length') === 6);
+  ok('total panel area 76.01 m2', near(ev('stats.grossArea'), 76.01, 0.02), ev('stats.grossArea').toFixed(2));
+  ok('arrangement extents', Math.round(ev('stats.g.wallW')) === 12008 && Math.round(ev('stats.g.wallH')) === 10835);
+  ok('P1 keeps its arched head', ev('S.panels[0].poly.length') > 20, ev('S.panels[0].poly.length') + ' vertices');
+
+  /* ---------------------------------------------------------------- */
+  group('fibre generation');
+  ok('average lands on the 30 per m2 target', near(ev('stats.gross'), 30, 0.4), ev('stats.gross').toFixed(2) + ' /m2');
+  ok('no dots dropped', ev('stats.dropped') === 0);
+  const bins = ev(`(function(){var H=stats.g.wallH,b=[0,0,0];
+    dots.forEach(function(d){b[Math.min(2,Math.floor(d.y/H*3))]++});return b.join()})()`).split(',').map(Number);
+  ok('density rises with height', bins[0] < bins[1] && bins[1] < bins[2], bins.join(' / '));
+  ok('every dot inside its polygon and clear of the edge keep out',
+    ev(`(function(){var n=0;dots.forEach(function(d){var p=S.panels[d.p];
+      if(!inside(p.poly,d.px,d.py)||!edgeClear(p.poly,d.px,d.py,S.margin-0.5))n++});return n})()`) === 0);
+  ok('same seed reproduces the same first dot', (() => {
+    const a = ev('JSON.stringify(dots[0])');
+    ev('generate()');
+    return ev('JSON.stringify(dots[0])') === a;
+  })());
+
+  /* ---------------------------------------------------------------- */
+  group('crystals');
+  ok('default six per panel', ev('stats.crysPanel').join('/') === '6/6/6/6/6/6');
+  ok('one sub slider per panel', qsa('input[data-cr]').length === 6);
+  ok('every crystal inside its polygon and clear of the edge',
+    ev(`(function(){var n=0;crystals.forEach(function(c){var p=S.panels[c.p];
+      if(!inside(p.poly,c.px,c.py)||!edgeClear(p.poly,c.px,c.py,S.margin-0.5))n++});return n})()`) === 0);
+  /* the symbol size is unitless illustration, so nothing issued may quote a
+     crystal dimension. The keep out runs off CRYS_NOMINAL instead. */
+  ok('no issued document states a crystal dimension', (() => {
+    const svg = ev('buildSVG()'), csv = ev('buildCSV()');
+    const bad = /crystal[^\n]*?\d+(\.\d+)?\s*mm|\d+(\.\d+)?\s*mm[^\n]*?crystal/i;
+    return !bad.test(svg) && !bad.test(csv) && !svg.includes('id="Crystals-');
+  })());
+  ok('the CSV defers crystal size to the supplier',
+    ev('buildCSV()').split('\n').filter(l => l.includes(',crystal,')).every(l => l.endsWith(',by supplier')));
+  ok('eight streaks, drawn as four capsules through the centre',
+    doc.querySelector('[data-crystal] g').querySelectorAll('rect').length === 4);
+  ok('each streak is close to the drawn symbol across', (() => {
+    const w = +doc.querySelector('[data-crystal] rect').getAttribute('height');
+    return near(w / ev('S.crysDia * S.dotScale'), 0.9, 0.001);
+  })(), (100 * +doc.querySelector('[data-crystal] rect').getAttribute('height') /
+    ev('S.crysDia * S.dotScale')).toFixed(0) + '% of the symbol');
+  ok('the streaks fade to nothing at the tip', (() => {
+    const st = qsa('#crs stop');
+    return st.length > 1 && +st[0].getAttribute('stop-opacity') === 1 &&
+      +st[st.length - 1].getAttribute('stop-opacity') === 0;
+  })());
+
+  /* a crystal bore landing on a 0.75mm tail is not visible on screen, the
+     streaks cover it, but the fabricator gets both holes in the CSV. The
+     keep out is measured against the assumed bore, never the symbol size. */
+  ok('the keep out does not ride on the unitless symbol size', (() => {
+    const before = ev('S.crysDia'), a = ev('JSON.stringify(crystals)');
+    ev('S.crysDia = 40; generate()');
+    const b = ev('JSON.stringify(crystals)');
+    ev('S.crysDia = ' + before + '; generate()');
+    return a === b;
+  })());
+  const web = ev(`(function(){
+    var mn = Infinity;
+    for (var s = 0; s < 40; s++) {
+      S.seed = 1000 + s * 7; generate();
+      crystals.forEach(function(c){
+        dots.forEach(function(d){
+          if (d.p !== c.p) return;
+          var dx = d.x - c.x, dy = d.y - c.y;
+          var gap = Math.sqrt(dx*dx + dy*dy) - CRYS_NOMINAL/2 - FIBRES[d.f].d/2;
+          if (gap < mn) mn = gap;
+        });
+      });
+    }
+    S.seed = 4821; generate();
+    return mn;
+  })()`);
+  ok('no crystal bore breaks into a fibre hole, over 40 seeds', web >= 2.999,
+    'thinnest web ' + web.toFixed(2) + ' mm');
+
+  const others = () => ev('JSON.stringify(crystals.filter(function(c){return c.p>0}))');
+  ev('S.crysPer=[6,6,6,6,6,6]; generate()');
+  const b4 = others();
+  ev('S.crysPer=[9,6,6,6,6,6]; generate()');
+  ok('retuning one panel leaves the other five untouched', others() === b4);
+  ev('S.crysPer=[6,6,6,6,6,6]; generate()');
+
+  $('crysAll').value = 22; fire('crysAll'); await settle();
+  ok('master slider drives every panel', ev('stats.crysPanel').join('/') === '22/22/22/22/22/22');
+  const s3 = doc.querySelector('input[data-cr="2"]');
+  s3.value = 3; s3.dispatchEvent(new h.win.Event('input')); await settle();
+  ok('sub slider overrides one panel', ev('stats.crysPanel').join('/') === '22/22/3/22/22/22');
+  ev('S.crysAll=6; S.crysPer=S.panels.map(function(){return 6}); generate(); renderCanvas()');
+
+  /* ---------------------------------------------------------------- */
+  group('twinkle');
+  const css = $('twCSS').textContent;
+  ok('no var() in the keyframes, it silently no-ops in some engines', !/var\(/.test(css));
+  ok('72 literal keyframe blocks', (css.match(/@keyframes/g) || []).length === 72);
+  /* jsdom leaves ownerNode undefined, so identify the sheet by what is in it */
+  const sheet = [...doc.styleSheets].find(s =>
+    [...s.cssRules].some(r => /^fot[gc]\d+$/.test(r.name || '')));
+  ok('the CSSOM actually parsed them', sheet && sheet.cssRules.length === 144, sheet ? sheet.cssRules.length + ' rules' : 'no sheet');
+  ok('class selectors match the SVG groups', doc.querySelector('[class^=fotg]').matches('.fotg0'));
+  ok('halo dips further than the core', (() => {
+    const g = +css.match(/fotg0\{0%,100%\{opacity:([\d.]+)\}/)[1];
+    const c = +css.match(/fotc0\{0%,100%\{opacity:([\d.]+)\}/)[1];
+    return g < c;
+  })());
+
+  /* render and read the clock in one synchronous step, otherwise the
+     measurement lag swamps what we are trying to measure */
+  const mark = () => {
+    /* read the clock before the render, since that is when the twinkle
+       delays are computed. Reading it after folds the render time in. */
+    const t = ev('(function(){var t=elapsed();renderCanvas();return t})()');
+    const m = $('twCSS').textContent.match(/\.fotg0\{animation:fotg0 ([\d.]+)s ease-in-out (-?[\d.]+)s/);
+    return { t: t, dur: +m[1], delay: +m[2] };
+  };
+  const advance = (a, b) => ((-b.delay) - (-a.delay) + b.dur) % b.dur;
+
+  const a = mark();
+  await settle(700);
+  const b = mark();
+  ok('phase survives a rebuild rather than snapping to zero',
+    near(advance(a, b), b.t - a.t, 0.05),
+    'advanced ' + advance(a, b).toFixed(3) + 's over ' + (b.t - a.t).toFixed(3) + 's');
+  ok('a rebuild does not reset to the canonical start phase',
+    Math.abs(b.delay - ev('twinkleTiming(false)[0].delay')) > 0.01);
+
+  /* ---------------------------------------------------------------- */
+  group('crystal toggle, the reported glitch');
+  const pb = mark();
+  $('crystals').checked = false; fire('crystals', 'change'); await settle();
+  ok('toggling off clears the crystals', ev('stats.crysTotal') === 0 && qsa('[data-crystal]').length === 0);
+  $('crystals').checked = true; fire('crystals', 'change'); await settle();
+  ok('toggling back on restores them', ev('stats.crysTotal') === 36);
+  const pa = mark();
+  ok('no animation flash across the toggle', near(advance(pb, pa), pa.t - pb.t, 0.05),
+    'advanced ' + advance(pb, pa).toFixed(3) + 's over ' + (pa.t - pb.t).toFixed(3) + 's');
+  ok('fibre pattern untouched by the toggle', ev('stats.total') === 2278);
+
+  /* ---------------------------------------------------------------- */
+  group('themes');
+  for (const [mode, lit] of [['night', true], ['afternoon', true], ['day', false], ['sheet', false]]) {
+    $('mode' + mode[0].toUpperCase() + mode.slice(1)).click();
+    const halos = qsa('g[fill^="url"]').length;
+    const spikes = doc.querySelector('[data-crystal] rect') ? 1 : 0;
+    ok(mode + ' renders correctly', lit ? (halos > 0 && spikes === 1) : (halos === 0 && spikes === 0));
+  }
+  $('modeNight').click();
+
+  /* ---------------------------------------------------------------- */
+  group('sidebar toggles');
+  /* The checkbox behind each toggle is hidden but still focusable. Left
+     absolutely positioned with no positioned ancestor it resolves against the
+     document, stops scrolling with the sidebar, and clicking the label focuses
+     a box thousands of pixels down the page. The browser scrolls to reveal it
+     and the whole UI lurches up, with no scrollbar back because body is
+     overflow:hidden. Measured at up to 2272px. jsdom does no layout, so this
+     asserts the containing block rather than the scroll. */
+  ok('every toggle label establishes a containing block',
+    qsa('label.tgl').length > 0 &&
+    qsa('label.tgl').every(l => h.win.getComputedStyle(l).position === 'relative'),
+    qsa('label.tgl').length + ' labels');
+  ok('the hidden checkbox is confined to its own label', (() => {
+    const s = h.win.getComputedStyle(doc.querySelector('label.tgl input'));
+    return s.position === 'absolute' && s.width === '1px' && s.height === '1px';
+  })());
+  ok('the share link fallback textarea cannot scroll the page either',
+    /ta\.style\.top\s*=/.test(ev('String(fallbackCopy)')) &&
+    /ta\.style\.left\s*=/.test(ev('String(fallbackCopy)')));
+
+  /* ---------------------------------------------------------------- */
+  group('figure for scale');
+  ok('stands on the specified set out level', ev('S.figY') === 1400, ev('S.figY') + ' mm');
+  ok('the whole figure sits inside the arrangement',
+    ev('S.figY') >= 0 && ev('S.figY + S.figH') < ev('stats.g.wallH'),
+    'head at ' + ev('S.figY + S.figH') + ' of ' + Math.round(ev('stats.g.wallH')));
+  ok('1650 tall gives 372mm shoulders', near(ev('0.113*2*S.figH'), 372, 1));
+  ok('clear of P2 and P3 at the default position',
+    ev('S.figX - 0.137*S.figH') > ev('S.panels[1].x+S.panels[1].w') &&
+    ev('S.figX + 0.137*S.figH') < ev('S.panels[2].x'));
+
+  /* ---------------------------------------------------------------- */
+  group('exports');
+  const svg = ev('buildSVG()');
+  ok('fabrication SVG layers every fibre size separately',
+    ['0.75', '1.00', '1.50', '2.00'].every(d => svg.includes('id="FO-' + d + '"')));
+  ok('crystals and the figure get their own layers',
+    svg.includes('id="Crystals"') && svg.includes('id="Scale-figure"'));
+  ok('SVG circle count matches the model',
+    (svg.match(/<circle/g) || []).length === ev('dots.length + crystals.length'));
+
+  const csv = ev('buildCSV()').trim().split('\n');
+  ok('CSV tags every row fibre or crystal',
+    csv.length - 1 === ev('dots.length + crystals.length') &&
+    csv.filter(l => l.includes(',crystal,')).length === 36);
+
+  const pdf = Buffer.from(await (ev('buildPDF()')).arrayBuffer());
+  ok('PDF is well formed', pdf.slice(0, 8).toString() === '%PDF-1.4' && pdf.slice(-5).toString() === '%%EOF');
+  ok('PDF quotes no crystal dimension and defers to the supplier', (() => {
+    const t = pdf.toString('latin1');
+    const quoted = /crystal[^)]*?\d+(\.\d+)?\s*mm|\d+(\.\d+)?\s*mm[^)]*?crystal/i.test(t);
+    return !quoted && /Confirm the crystal, its fixing and how it is lit/.test(t) &&
+      /size by supplier/.test(t);
+  })());
+  ok('PDF has two pages', /\/Count 2/.test(pdf.toString('latin1')));
+  for (const sheetSize of ['A4', 'A3', 'A2', 'A1', 'A0']) {
+    ev('S.sheet="' + sheetSize + '"');
+    const b = Buffer.from(await (ev('buildPDF()')).arrayBuffer());
+    ok('PDF builds at ' + sheetSize, b.length > 1000);
+  }
+  ev('S.sheet="A1"');
+
+  /* Helvetica is WinAnsi and the stream is written a byte per character, so
+     an en dash used to truncate to 0x13 and disappear from the title block */
+  ev('S.title="Setting Out \\u2013 Rev A \\u00b0C \\u2019"');
+  const enc = Buffer.from(await (ev('buildPDF()')).arrayBuffer()).toString('latin1');
+  ok('PDF folds punctuation into WinAnsi instead of truncating it',
+    enc.includes('(Setting Out \x96 Rev A \xb0C \x92)'));
+  ev('S.title="Fibre \\ud83c\\udf1f"');
+  const drop = Buffer.from(await (ev('buildPDF()')).arrayBuffer()).toString('latin1');
+  ok('characters with no WinAnsi form degrade rather than corrupt the stream',
+    drop.includes('(Fibre ??)') && /\/Length (\d+) >>\nstream\n/.test(drop));
+  ev('S.title="EAU-SD-DV-GF-EL-00-003.1 Fibre Optic Setting Out"');
+
+  const p1 = ev('buildPreviewSVG()');
+  await settle(200);
+  ok('animated preview is deterministic across time', p1 === ev('buildPreviewSVG()'));
+  ok('preview carries the twinkle CSS', /@keyframes fotg0/.test(p1));
+
+  /* ---------------------------------------------------------------- */
+  group('share link');
+  ev('S.seed=777; S.dTop=70; S.starColor="#9fd8ff"; S.mode="afternoon"');
+  ev('S.crysAll=12; S.crysPer=[12,12,3,12,12,12]; generate()');
+  const code = ev('encodeState()');
+  ok('URL safe and compact', !/[+/=]/.test(code) && code.length < 1200, code.length + ' chars');
+  const first = ev('JSON.stringify(dots[0])');
+  const h2 = await ready(boot({ url: 'https://local.test/index.html#' + code + '&present' }));
+  ok('restores the design exactly', h2.ev('JSON.stringify(dots[0])') === first);
+  ok('restores the theme', h2.ev('S.mode') === 'afternoon');
+  ok('restores crystal counts including per panel overrides',
+    h2.ev('stats.crysPanel').join('/') === '12/12/3/12/12/12');
+  ok('rebuilds the sub sliders to match',
+    h2.qsa('input[data-cr]').map(i => i.value).join('/') === '12/12/3/12/12/12');
+  ok('opens in presentation mode', h2.doc.body.classList.contains('present'));
+  const h3 = await ready(boot({ url: 'https://local.test/index.html#notavalidblob' }));
+  ok('a broken link falls back to defaults', h3.ev('S.panels.length') === 6 && h3.ev('stats.total') > 0);
+
+  /* ---------------------------------------------------------------- */
+  group('console');
+  ok('no errors thrown during the run', h.errors.length === 0, h.errors.join(' | '));
+
+  console.log('\n' + pass + ' passed, ' + fail + ' failed\n');
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

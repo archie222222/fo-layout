@@ -1,0 +1,12 @@
+{
+  "name": "fibre-optic-dot-layout",
+  "private": true,
+  "description": "Starry sky setting out tool for fibre optic feature wall panels",
+  "scripts": {
+    "test": "node tests/run.js",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}

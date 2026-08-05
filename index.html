@@ -61,8 +61,14 @@ header{
 .seg button[aria-pressed="true"]{background:var(--accent-dim);color:#eaf1fb}
 .seg button:hover{color:var(--text)}
 
-.tgl{display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:12px;user-select:none;cursor:pointer}
-.tgl input{position:absolute;opacity:0;pointer-events:none}
+.tgl{display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:12px;user-select:none;cursor:pointer;position:relative}
+/* The checkbox is hidden but still focusable, so it has to stay inside the
+   label. Without position:relative above it resolves against the initial
+   containing block, does not scroll with the sidebar, and clicking the label
+   focuses something thousands of pixels down the document. The browser then
+   scrolls to reveal it and the whole page lurches up, with no scrollbar to
+   come back because body is overflow:hidden. */
+.tgl input{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
 .tgl .track{
   width:34px;height:18px;border-radius:9px;background:var(--surface-2);
   border:1px solid var(--line);position:relative;transition:background .13s;flex:0 0 auto;
@@ -174,6 +180,11 @@ td.del button:hover{color:var(--warn)}
   font-size:9.5px;color:var(--text-faint);letter-spacing:.05em;padding-top:5px;
   border-top:1px solid var(--line-soft);margin-top:5px;
 }
+
+/* crystal count rows */
+.crow{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.crow .nm{font-family:var(--mono);font-size:11px;width:26px;flex:0 0 auto;color:var(--text-dim)}
+.crow .v{font-family:var(--mono);font-size:11px;width:20px;flex:0 0 auto;text-align:right;color:var(--text-faint)}
 
 /* colour pickers */
 input[type=color]{
@@ -341,11 +352,27 @@ body.present header{display:none}
   </div>
 
   <div class="grp">
+    <h2>Crystals</h2>
+    <label class="tgl"><input type="checkbox" id="crystals" checked><span class="track"></span><span>Include crystals</span></label>
+    <div class="fib" style="margin-top:12px">
+      <input class="sw" type="color" id="crysColor" value="#b388ff" title="Crystal colour">
+      <input class="dia" type="number" id="crysDia" value="3" min="1" step="0.5">
+      <span style="flex:1;color:var(--text-dim);font-size:12px">Symbol size</span>
+      <span class="cnt" id="crysTotal">0</span>
+    </div>
+    <div class="row" style="margin-top:14px"><label for="crysAll">All panels</label><b id="crysAllVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">6</b></div>
+    <input type="range" id="crysAll" min="1" max="30" step="1" value="6" style="width:100%">
+    <div id="crysRows" style="margin-top:12px"></div>
+    <p class="hint">The top slider sets every panel at once. The rows below override it panel by panel. Crystals are scattered evenly at random rather than following the density gradient, and they respect the same edge keep out as the fibres.</p>
+    <p class="hint">Symbol size is for illustration only and carries no unit. It changes how the crystal reads on screen and in the preview, nothing else. No crystal dimension is issued on any drawing or schedule. Confirm the crystal, its fixing and how it is lit with the supplier.</p>
+  </div>
+
+  <div class="grp">
     <h2>Display</h2>
-    <div class="row"><label for="dotScale">Dot size on screen</label><b id="dotScaleVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">26x</b></div>
-    <input type="range" id="dotScale" min="1" max="80" step="1" value="26" style="width:100%">
-    <div class="row" style="margin-top:10px"><label for="glow">Glow</label><b id="glowVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">3.0x</b></div>
-    <input type="range" id="glow" min="0" max="8" step="0.25" value="3" style="width:100%">
+    <div class="row"><label for="dotScale">Dot size on screen</label><b id="dotScaleVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">6x</b></div>
+    <input type="range" id="dotScale" min="1" max="80" step="1" value="6" style="width:100%">
+    <div class="row" style="margin-top:10px"><label for="glow">Glow</label><b id="glowVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">7.8x</b></div>
+    <input type="range" id="glow" min="0" max="8" step="0.1" value="7.8" style="width:100%">
     <div class="row" style="margin-top:12px">
       <label for="starColor">Star colour</label>
       <input type="color" id="starColor" value="#fff6e3">
@@ -361,8 +388,8 @@ body.present header{display:none}
     <label class="tgl"><input type="checkbox" id="showFigure" checked><span class="track"></span><span>Show the figure</span></label>
     <div class="row" style="margin-top:12px"><label for="figH">Height</label><input class="num" type="number" id="figH" value="1650" min="300" step="10"><span class="unit">mm</span></div>
     <div class="row"><label for="figX">Position across</label><input class="num" type="number" id="figX" value="2850" step="50"><span class="unit">mm</span></div>
-    <div class="row"><label for="figY">Standing on</label><input class="num" type="number" id="figY" value="1227.7" step="10"><span class="unit">mm</span></div>
-    <p class="hint">Levels are measured from the same origin as the panels. The figure stands at 1227.7, level with the base of P3. Other panel bases are P6 at 0, P5 at 339, P4 at 1099, P2 at 1780 and P1 at 1945. The figure carries through to the PDF and SVG, where it sits on its own layer so it can be removed.</p>
+    <div class="row"><label for="figY">Standing on</label><input class="num" type="number" id="figY" value="1400" step="10"><span class="unit">mm</span></div>
+    <p class="hint">Levels are measured from the same origin as the panels. The figure stands at 1400, a little above the base of P3. Panel bases are P6 at 0, P5 at 339, P4 at 1099, P3 at 1228, P2 at 1780 and P1 at 1945. The figure carries through to the PDF and SVG, where it sits on its own layer so it can be removed.</p>
   </div>
 
   <div class="grp">
@@ -370,8 +397,8 @@ body.present header{display:none}
     <label class="tgl"><input type="checkbox" id="twinkle" checked><span class="track"></span><span>Animate the stars</span></label>
     <div class="row" style="margin-top:12px"><label for="twSpeed">Speed</label><b id="twSpeedVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">1.0x</b></div>
     <input type="range" id="twSpeed" min="0.15" max="3" step="0.05" value="1" style="width:100%">
-    <div class="row" style="margin-top:10px"><label for="twDepth">Depth</label><b id="twDepthVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.70</b></div>
-    <input type="range" id="twDepth" min="0.05" max="0.95" step="0.05" value="0.7" style="width:100%">
+    <div class="row" style="margin-top:10px"><label for="twDepth">Depth</label><b id="twDepthVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.90</b></div>
+    <input type="range" id="twDepth" min="0.05" max="0.95" step="0.05" value="0.9" style="width:100%">
     <p class="hint">Stars are split into randomised groups, each fading on its own period and phase, so nothing pulses in unison. The halo swings further than the core, which is how real scintillation reads. Only shown in night preview.</p>
     <p class="hint">Nothing moving? Check the reduced motion setting on your machine. Windows: Settings, Accessibility, Visual effects, Animation effects. macOS: System Settings, Accessibility, Display, Reduce motion. This page honours it.</p>
   </div>
@@ -506,19 +533,24 @@ const S = {
   even: 0.55,
   bias: 0,
   seed: 4821,
-  weights: [40, 30, 20, 10],
-  dotScale: 26,
-  glow: 3,
+  weights: [50, 30, 15, 5],
+  crystals: true,
+  crysAll: 6,
+  crysPer: [6, 6, 6, 6, 6, 6],
+  crysDia: 3,
+  crysColor: '#b388ff',
+  dotScale: 6,
+  glow: 7.8,
   starColor: '#fff6e3',
   glowColor: '#ffd9a0',
   twinkle: true,
   twSpeed: 1,
-  twDepth: 0.7,
+  twDepth: 0.9,
   showDims: true,
   showFigure: true,
   figH: 1650,
   figX: 2850,
-  figY: 1227.7,
+  figY: 1400,
   showSizes: false,
   trueScale: false,
   mode: 'night',
@@ -527,6 +559,7 @@ const S = {
 };
 
 let dots = [];
+let crystals = [];
 let stats = null;
 let view = { s: 1, tx: 0, ty: 0 };
 let world = null;
@@ -637,6 +670,7 @@ function sliceTable(p, wallH) {
   const dy = p.h / NSLICE;
   const len = new Float64Array(NSLICE);
   const cdf = new Float64Array(NSLICE);
+  const ucdf = new Float64Array(NSLICE);
   const iv = [];
   let tot = 0, area = 0;
   for (let i = 0; i < NSLICE; i++) {
@@ -647,10 +681,11 @@ function sliceTable(p, wallH) {
     cuts.forEach(s => { L += s[1] - s[0]; });
     len[i] = L;
     area += L * dy;
+    ucdf[i] = area;
     tot += densityAt((p.y + yLocal) / wallH) * L * dy / 1e6;
     cdf[i] = tot;
   }
-  return { dy: dy, len: len, cdf: cdf, iv: iv, tot: tot, area: area };
+  return { dy: dy, len: len, cdf: cdf, ucdf: ucdf, iv: iv, tot: tot, area: area };
 }
 
 function profileAverage() {
@@ -664,6 +699,116 @@ function profileAverage() {
 }
 
 /* ---------- point generation ---------- */
+
+/* one uniformly distributed point inside the panel, clear of the edges */
+function samplePoint(p, T, cdf, total, rnd) {
+  for (let q = 0; q < 40; q++) {
+    const u = rnd() * total;
+    let lo = 0, hi = NSLICE - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cdf[m] < u) lo = m + 1; else hi = m; }
+    if (T.len[lo] <= 0) continue;
+    const y = (lo + rnd()) * T.dy;
+    const cuts = T.iv[lo];
+    let pick = rnd() * T.len[lo], k = 0;
+    for (; k < cuts.length; k++) {
+      const w = cuts[k][1] - cuts[k][0];
+      if (pick <= w) break;
+      pick -= w;
+    }
+    if (k >= cuts.length) k = cuts.length - 1;
+    if (!cuts[k]) continue;
+    const x = cuts[k][0] + pick;
+    if (!inside(p.poly, x, y)) continue;
+    if (S.margin > 0 && !edgeClear(p.poly, x, y, S.margin)) continue;
+    return [x, y];
+  }
+  return null;
+}
+
+function crysFor(i) {
+  const v = S.crysPer[i];
+  return v === undefined || v === null ? S.crysAll : v;
+}
+
+/* The fibres are already placed by the time we get here, so a crystal has to
+   clear every one of them by both radii plus a web, otherwise the two holes
+   break into one.
+
+   S.crysDia is the drawn symbol size and carries no unit, so it cannot be
+   what sets a physical keep out. CRYS_NOMINAL is the assumed bore in mm used
+   for setting out only. It is a working assumption until the supplier
+   confirms the crystal, and it is deliberately generous: shrinking it later
+   is safe, growing it moves every crystal. */
+const CRYS_NOMINAL = 10;
+const CRYS_WEB = 3;
+
+function fibreHash(list, cell) {
+  const m = new Map();
+  list.forEach(d => {
+    const k = Math.floor(d.px / cell) + ',' + Math.floor(d.py / cell);
+    let b = m.get(k);
+    if (!b) { b = []; m.set(k, b); }
+    b.push(d);
+  });
+  return m;
+}
+
+/* cell is the largest clearance any fibre can ask for, so a 3x3 sweep around
+   the candidate is guaranteed to see every fibre that could conflict */
+function crystalClear(m, cell, x, y) {
+  const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const b = m.get((cx + i) + ',' + (cy + j));
+    if (!b) continue;
+    for (let k = 0; k < b.length; k++) {
+      const need = CRYS_NOMINAL / 2 + FIBRES[b[k].f].d / 2 + CRYS_WEB;
+      const dx = b[k].px - x, dy = b[k].py - y;
+      if (dx * dx + dy * dy < need * need) return false;
+    }
+  }
+  return true;
+}
+
+/* Crystals scatter evenly at random, they do not follow the gradient. Each
+   panel draws from its own stream, so retuning one panel's count leaves every
+   other panel exactly where it was. */
+function generateCrystals(g) {
+  crystals = [];
+  if (!S.crystals) return;
+  const maxCore = FIBRES.reduce((a, f) => Math.max(a, f.d), 0);
+  const cell = Math.max(1, CRYS_NOMINAL / 2 + maxCore / 2 + CRYS_WEB);
+  g.panels.forEach((p, pi) => {
+    const n = Math.max(0, Math.round(crysFor(pi)));
+    if (!n) return;
+    const rnd = mulberry32(((S.seed >>> 0) ^ 0x2545f491 ^ Math.imul(pi + 1, 0x9e3779b9)) >>> 0);
+    const T = sliceTable(p, g.wallH);
+    if (T.area <= 0) return;
+    const near = fibreHash(dots.filter(d => d.p === pi), cell);
+    const rmin = 0.6 * Math.sqrt(T.area / n);
+    const placed = [];
+    for (let i = 0; i < n; i++) {
+      let bx = 0, by = 0, best = -Infinity, ok = false;
+      for (let a = 0; a < 40; a++) {
+        const pt = samplePoint(p, T, T.ucdf, T.area, rnd);
+        if (!pt) continue;
+        if (!crystalClear(near, cell, pt[0], pt[1])) continue;
+        ok = true;
+        let d = Infinity;
+        for (let q = 0; q < placed.length; q++) {
+          d = Math.min(d, Math.hypot(placed[q][0] - pt[0], placed[q][1] - pt[1]));
+        }
+        if (d > best) { best = d; bx = pt[0]; by = pt[1]; }
+        if (d >= rmin) break;
+      }
+      if (!ok) continue;
+      placed.push([bx, by]);
+      crystals.push({
+        px: bx, py: by, x: p.x + bx, y: p.y + by, p: pi,
+        b: Math.floor(rnd() * BUCKETS), rot: rnd() * 90
+      });
+    }
+  });
+}
 
 function pickFibre(u, t, cum) {
   if (S.bias !== 0) u = Math.pow(u, Math.pow(2, -S.bias * (2 * t - 1)));
@@ -769,13 +914,18 @@ function generate() {
   const trnd = mulberry32((S.seed >>> 0) ^ 0x9e3779b9);
   dots.forEach(d => { d.b = Math.floor(trnd() * BUCKETS); });
 
+  generateCrystals(g);
+
   const counts = [0, 0, 0, 0];
   dots.forEach(d => counts[d.f]++);
   const perPanel = g.panels.map(() => [0, 0, 0, 0]);
   dots.forEach(d => perPanel[d.p][d.f]++);
+  const crysPanel = g.panels.map(() => 0);
+  crystals.forEach(c => crysPanel[c.p]++);
 
   stats = {
     g: g, total: dots.length, counts: counts, perPanel: perPanel, dropped: dropped,
+    crysTotal: crystals.length, crysPanel: crysPanel,
     grossArea: grossArea / 1e6,
     gross: grossArea ? dots.length / (grossArea / 1e6) : 0
   };
@@ -785,15 +935,24 @@ function generate() {
 
 const BUCKETS = 36;
 
-/* one period and phase per bucket, fixed so the rhythm does not jump
-   around when the speed is changed */
-function twinkleTiming() {
+const CLOCK = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+function elapsed() {
+  return ((typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - CLOCK) / 1000;
+}
+
+/* One period and a fixed phase per bucket. The delay is anchored to a clock
+   that started with the page, so when the scene is rebuilt every group picks
+   up exactly where it left off instead of snapping back to the start. Pass
+   false for a canonical set, used when writing the animation into a file. */
+function twinkleTiming(live) {
   const r = mulberry32(0x5eed17);
   const sp = Math.max(0.05, S.twSpeed);
+  const now = live === false ? 0 : elapsed();
   const out = [];
   for (let i = 0; i < BUCKETS; i++) {
     const dur = (2.6 + r() * 5.4) / sp;
-    out.push({ dur: dur, delay: -r() * dur });
+    const phase = r();
+    out.push({ dur: dur, delay: -(((now / dur) + phase) % 1) * dur });
   }
   return out;
 }
@@ -848,8 +1007,8 @@ function renderCanvas() {
 
   let defs = '';
   if (T.lit && S.glow * T.glow > 0) {
-    [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
-      defs += '<radialGradient id="gl' + i + '">' +
+    [S.glowColor].concat(FIBRES.map(f => f.color)).concat([S.crysColor]).forEach((c, i) => {
+      defs += '<radialGradient id="' + (i === 5 ? 'glc' : 'gl' + i) + '">' +
         '<stop offset="0" stop-color="' + c + '" stop-opacity="0.7"/>' +
         '<stop offset="0.35" stop-color="' + c + '" stop-opacity="0.2"/>' +
         '<stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
@@ -865,9 +1024,10 @@ function renderCanvas() {
   });
 
   const tw = T.twinkle && S.twinkle;
-  const timing = tw ? twinkleTiming() : null;
+  const timing = tw ? twinkleTiming(true) : null;
   $('twCSS').textContent = tw ? twinkleCSS(timing) : '';
   s += dotMarkup(flip, T, tw);
+  s += crystalMarkup(flip, T, tw);
   s += figureSVG(flip, 0, T.figure);
 
   if (S.showDims) {
@@ -890,6 +1050,78 @@ function renderCanvas() {
   canvas.innerHTML = '<defs>' + defs + '</defs><g id="world">' + s + '</g>';
   world = canvas.querySelector('#world');
   applyView();
+}
+
+/* Eight streaks at 45 degree spacing, drawn as four capsules through the
+   centre so opposite pairs stay collinear and the count stays low. Width is
+   set close to the crystal diameter, and the fade to nothing comes from the
+   radial gradient rather than from tapering the geometry, which keeps every
+   streak the same thickness along its length. */
+const STREAK_REACH = 12;    /* streak length, in core radii */
+const STREAK_WIDTH = 1.8;   /* streak width, in core radii, so 0.9 of the dia */
+
+function streaks(len, w) {
+  let s = '';
+  for (let i = 0; i < 4; i++) {
+    s += '<rect x="' + (-len).toFixed(1) + '" y="' + (-w / 2).toFixed(1) +
+      '" width="' + (len * 2).toFixed(1) + '" height="' + w.toFixed(1) +
+      '" rx="' + (w / 2).toFixed(1) + '" transform="rotate(' + (i * 45) + ')"/>';
+  }
+  return s;
+}
+
+/* the fade is one gradient shared by every crystal. userSpaceOnUse resolves
+   it against each crystal's own translated origin, so one definition serves
+   all of them at whatever rotation they carry. */
+function streakGradient(col, reach) {
+  return '<defs><radialGradient id="crs" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="' +
+    reach.toFixed(1) + '">' +
+    '<stop offset="0" stop-color="' + col + '" stop-opacity="1"/>' +
+    '<stop offset="0.12" stop-color="' + col + '" stop-opacity="0.85"/>' +
+    '<stop offset="0.35" stop-color="' + col + '" stop-opacity="0.42"/>' +
+    '<stop offset="0.65" stop-color="' + col + '" stop-opacity="0.14"/>' +
+    '<stop offset="1" stop-color="' + col + '" stop-opacity="0"/>' +
+    '</radialGradient></defs>';
+}
+
+function crystalMarkup(flip, T, tw) {
+  if (!crystals.length) return '';
+  const core = S.crysDia / 2 * S.dotScale;
+  const gm = S.glow * T.glow;
+  const reach = core * STREAK_REACH;
+  const wide = core * STREAK_WIDTH;
+  const halo = core * (1 + gm) * 1.5;
+  const col = S.showSizes ? S.crysColor : (T.lit ? S.starColor : T.dot);
+
+  const nb = tw ? BUCKETS : 1;
+  const buckets = [];
+  for (let i = 0; i < nb; i++) buckets.push([]);
+  crystals.forEach(c => buckets[tw ? c.b % nb : 0].push(c));
+
+  let s = T.lit ? streakGradient(col, reach) : '';
+  buckets.forEach((list, bi) => {
+    if (!list.length) return;
+    if (T.lit && gm > 0) {
+      let h = '';
+      list.forEach(c => {
+        h += '<circle cx="' + c.x.toFixed(1) + '" cy="' + flip(c.y).toFixed(1) + '" r="' + halo.toFixed(1) + '"/>';
+      });
+      s += (tw ? '<g class="fotg' + bi + '"' : '<g') + ' fill="url(#' + (S.showSizes ? 'glc' : 'gl0') + ')">' + h + '</g>';
+    }
+    let b = '';
+    list.forEach(c => {
+      const cy = flip(c.y).toFixed(1);
+      if (T.lit) {
+        b += '<g transform="translate(' + c.x.toFixed(1) + ' ' + cy + ') rotate(' + c.rot.toFixed(1) + ')">' +
+          '<g fill="url(#crs)">' + streaks(reach, wide) + '</g>' +
+          '<circle r="' + core.toFixed(1) + '"/></g>';
+      } else {
+        b += '<circle cx="' + c.x.toFixed(1) + '" cy="' + cy + '" r="' + core.toFixed(1) + '"/>';
+      }
+    });
+    s += (tw ? '<g class="fotc' + bi + '"' : '<g') + ' data-crystal="" fill="' + col + '">' + b + '</g>';
+  });
+  return s;
 }
 
 /* dots grouped by twinkle bucket, then by fibre size so the fill can sit
@@ -1020,7 +1252,7 @@ function drawPanelRows() {
   tb.querySelectorAll('input').forEach(inp => {
     inp.addEventListener('input', () => {
       const p = S.panels[+inp.dataset.i], k = inp.dataset.k;
-      if (k === 'name') p.name = inp.value;
+      if (k === 'name') { p.name = inp.value; drawCrystalRows(); }
       else if (k === 'w') resize(p, Math.max(1, +inp.value || 1), p.h);
       else if (k === 'h') resize(p, p.w, Math.max(1, +inp.value || 1));
       else p[k] = +inp.value || 0;
@@ -1031,7 +1263,8 @@ function drawPanelRows() {
     b.addEventListener('click', () => {
       if (S.panels.length <= 1) return;
       S.panels.splice(+b.dataset.del, 1);
-      drawPanelRows(); regen(true);
+      S.crysPer.splice(+b.dataset.del, 1);
+      drawPanelRows(); drawCrystalRows(); regen(true);
     });
   });
 }
@@ -1067,6 +1300,29 @@ function drawFibreRows() {
   });
 }
 
+function drawCrystalRows() {
+  const c = $('crysRows');
+  while (S.crysPer.length < S.panels.length) S.crysPer.push(S.crysAll);
+  S.crysPer.length = S.panels.length;
+  c.innerHTML = '';
+  S.panels.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'crow';
+    d.innerHTML = '<span class="nm">' + esc(p.name) + '</span>' +
+      '<input type="range" min="1" max="30" step="1" value="' + crysFor(i) + '" data-cr="' + i + '">' +
+      '<span class="v" data-crv="' + i + '">' + crysFor(i) + '</span>';
+    c.appendChild(d);
+  });
+  c.querySelectorAll('input[data-cr]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = +inp.dataset.cr;
+      S.crysPer[i] = +inp.value;
+      c.querySelector('[data-crv="' + i + '"]').textContent = S.crysPer[i];
+      regen();
+    });
+  });
+}
+
 function st(k, v) { return '<div class="st"><em>' + k + '</em><b>' + v + '</b></div>'; }
 
 function updateReadouts() {
@@ -1083,7 +1339,8 @@ function updateReadouts() {
     st('Extents', fmt(g.wallW) + ' x ' + fmt(g.wallH) + ' mm') +
     st('Panel area', fmt(stats.grossArea, 2) + ' m2') +
     st('Panels', S.panels.length) +
-    st('Dots', stats.total) +
+    st('Fibres', stats.total) +
+    st('Crystals', stats.crysTotal) +
     st('Average', fmt(stats.gross, 1) + ' /m2') +
     st('Profile b/m/t', fmt(S.dBot, 1) + ' / ' + fmt(S.dMid, 1) + ' / ' + fmt(S.dTop, 1)) +
     st('Seed', S.seed);
@@ -1095,17 +1352,24 @@ function updateReadouts() {
     FIBRES.forEach((f, i) => {
       h += '<div class="lr"><i style="background:' + f.color + '"></i><span>' + f.d.toFixed(2) + ' mm</span><b>' + stats.counts[i] + '</b></div>';
     });
+    if (stats.crysTotal) {
+      h += '<div class="lr"><i style="background:' + S.crysColor + '"></i><span>' +
+        'Crystal</span><b>' + stats.crysTotal + '</b></div>';
+    }
     lg.innerHTML = h;
   }
 
-  let t = '<tr><th>Panel</th>' + FIBRES.map(f => '<th>' + f.d.toFixed(2) + '</th>').join('') + '<th>All</th><th>m2</th></tr>';
+  let t = '<tr><th>Panel</th>' + FIBRES.map(f => '<th>' + f.d.toFixed(2) + '</th>').join('') +
+    '<th>Crys</th><th>All</th><th>m2</th></tr>';
   stats.perPanel.forEach((row, i) => {
     t += '<tr><td>' + esc(S.panels[i].name) + '</td>' + row.map(v => '<td>' + v + '</td>').join('') +
-      '<td>' + row.reduce((a, b) => a + b, 0) + '</td><td>' + fmt(g.panels[i].area / 1e6, 2) + '</td></tr>';
+      '<td>' + stats.crysPanel[i] + '</td><td>' + row.reduce((a, b) => a + b, 0) + '</td><td>' +
+      fmt(g.panels[i].area / 1e6, 2) + '</td></tr>';
   });
   t += '<tr><td>Total</td>' + stats.counts.map(v => '<td>' + v + '</td>').join('') +
-    '<td>' + stats.total + '</td><td>' + fmt(stats.grossArea, 2) + '</td></tr>';
+    '<td>' + stats.crysTotal + '</td><td>' + stats.total + '</td><td>' + fmt(stats.grossArea, 2) + '</td></tr>';
   $('schedule').innerHTML = t;
+  $('crysTotal').textContent = stats.crysTotal;
 }
 
 let pending = false;
@@ -1155,6 +1419,15 @@ function buildSVG() {
     });
     s += '</g>\n';
   });
+  if (crystals.length) {
+    /* a position marker at the assumed bore, not a stated crystal size */
+    const rr = S.trueScale ? CRYS_NOMINAL / 2 : CRYS_NOMINAL / 2 * S.dotScale;
+    s += '<g id="Crystals" fill="' + (S.showSizes ? S.crysColor : '#000000') + '">\n';
+    crystals.forEach(c => {
+      s += '  <circle cx="' + (pad + c.x).toFixed(2) + '" cy="' + flip(c.y).toFixed(2) + '" r="' + rr.toFixed(3) + '"/>\n';
+    });
+    s += '</g>\n';
+  }
   return s + '</svg>\n';
 }
 
@@ -1164,7 +1437,7 @@ function buildPreviewSVG() {
   const W = g.wallW + pad * 2, H = g.wallH + pad * 2;
   const flip = y => pad + (g.wallH - y);
   const T = THEMES[S.mode] || THEMES.night;
-  const timing = T.twinkle && S.twinkle ? twinkleTiming() : null;
+  const timing = T.twinkle && S.twinkle ? twinkleTiming(false) : null;
 
   let s = '<?xml version="1.0" encoding="UTF-8"?>\n';
   s += '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W.toFixed(0) + ' ' + H.toFixed(0) + '">\n';
@@ -1173,8 +1446,8 @@ function buildPreviewSVG() {
       '@media (prefers-reduced-motion:reduce){[class^="fot"]{animation:none}}\n</style>\n';
   }
   s += '<defs>';
-  if (T.lit) [S.glowColor].concat(FIBRES.map(f => f.color)).forEach((c, i) => {
-    s += '<radialGradient id="gl' + i + '">' +
+  if (T.lit) [S.glowColor].concat(FIBRES.map(f => f.color)).concat([S.crysColor]).forEach((c, i) => {
+    s += '<radialGradient id="' + (i === 5 ? 'glc' : 'gl' + i) + '">' +
       '<stop offset="0" stop-color="' + c + '" stop-opacity="0.7"/>' +
       '<stop offset="0.35" stop-color="' + c + '" stop-opacity="0.2"/>' +
       '<stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
@@ -1184,27 +1457,37 @@ function buildPreviewSVG() {
   g.panels.forEach(p => {
     s += '<path d="' + panelPath(p, flip, pad) + '" fill="' + T.panel + '" stroke="' + T.edge + '" stroke-width="6"/>\n';
   });
-  s += dotMarkupAt(flip, pad, T, !!timing) + '\n';
+  s += shiftedMarkup(pad, () => dotMarkup(flip, T, !!timing)) + '\n';
+  s += shiftedMarkup(pad, () => crystalMarkup(flip, T, !!timing)) + '\n';
   s += figureSVG(flip, pad, T.figure) + '\n';
   return s + '</svg>\n';
 }
 
 /* the preview sheet needs the same markup shifted by a page margin */
-function dotMarkupAt(flip, ox, T, tw) {
-  const saved = dots;
+/* the preview sheet has a margin, so shift both sets sideways while drawing */
+function shiftedMarkup(ox, fn) {
+  const sd = dots, sc = crystals;
   dots = dots.map(d => ({ x: d.x + ox, y: d.y, f: d.f, b: d.b }));
-  const out = dotMarkup(flip, T, tw);
-  dots = saved;
+  crystals = crystals.map(c => ({ x: c.x + ox, y: c.y, b: c.b, rot: c.rot }));
+  const out = fn();
+  dots = sd; crystals = sc;
   return out;
 }
 
 function buildCSV() {
-  let s = 'panel,index,x_from_panel_left_mm,y_from_panel_bottom_mm,x_wall_mm,y_wall_mm,fibre_dia_mm\n';
+  let s = 'panel,type,index,x_from_panel_left_mm,y_from_panel_bottom_mm,x_wall_mm,y_wall_mm,dia_mm\n';
   const seen = {};
   dots.slice().sort((a, b) => a.p - b.p || b.py - a.py || a.px - b.px).forEach(d => {
-    seen[d.p] = (seen[d.p] || 0) + 1;
-    s += [S.panels[d.p].name, seen[d.p], d.px.toFixed(1), d.py.toFixed(1),
+    const k = 'f' + d.p;
+    seen[k] = (seen[k] || 0) + 1;
+    s += [S.panels[d.p].name, 'fibre', seen[k], d.px.toFixed(1), d.py.toFixed(1),
     d.x.toFixed(1), d.y.toFixed(1), FIBRES[d.f].d.toFixed(2)].join(',') + '\n';
+  });
+  crystals.slice().sort((a, b) => a.p - b.p || b.py - a.py || a.px - b.px).forEach(c => {
+    const k = 'c' + c.p;
+    seen[k] = (seen[k] || 0) + 1;
+    s += [S.panels[c.p].name, 'crystal', seen[k], c.px.toFixed(1), c.py.toFixed(1),
+    c.x.toFixed(1), c.y.toFixed(1), 'by supplier'].join(',') + '\n';
   });
   return s;
 }
@@ -1223,7 +1506,30 @@ function wrapText(t, n) {
   return lines;
 }
 
-function pdfEsc(t) { return String(t).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+/* The content stream is written one byte per character against Helvetica in
+   WinAnsiEncoding. Anything above U+00FF has to be folded into that set here,
+   or the byte pass at the end truncates it: an en dash in a drawing title
+   used to come out as 0x13 and the character silently vanished on the sheet. */
+const WINANSI = {
+  0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85,
+  0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A,
+  0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92,
+  0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97,
+  0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C,
+  0x017E: 0x9E, 0x0178: 0x9F
+};
+
+function pdfEsc(t) {
+  const src = String(t).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  let s = '';
+  for (let i = 0; i < src.length; i++) {
+    const c = src.charCodeAt(i);
+    if (c === 9 || (c >= 32 && c < 0x80) || (c >= 0xA0 && c <= 0xFF)) s += src[i];
+    else if (WINANSI[c] !== undefined) s += String.fromCharCode(WINANSI[c]);
+    else s += '?';
+  }
+  return s;
+}
 
 function circPath(x, y, r) {
   const k = 0.5522847498 * r;
@@ -1233,6 +1539,16 @@ function circPath(x, y, r) {
     f(x - k) + ' ' + f(y + r) + ' ' + f(x - r) + ' ' + f(y + k) + ' ' + f(x - r) + ' ' + f(y) + ' c ' +
     f(x - r) + ' ' + f(y - k) + ' ' + f(x - k) + ' ' + f(y - r) + ' ' + f(x) + ' ' + f(y - r) + ' c ' +
     f(x + k) + ' ' + f(y - r) + ' ' + f(x + r) + ' ' + f(y - k) + ' ' + f(x + r) + ' ' + f(y) + ' c f\n';
+}
+
+function ringPath(x, y, r) {
+  const k = 0.5522847498 * r;
+  const f = v => v.toFixed(3);
+  return f(x + r) + ' ' + f(y) + ' m ' +
+    f(x + r) + ' ' + f(y + k) + ' ' + f(x + k) + ' ' + f(y + r) + ' ' + f(x) + ' ' + f(y + r) + ' c ' +
+    f(x - k) + ' ' + f(y + r) + ' ' + f(x - r) + ' ' + f(y + k) + ' ' + f(x - r) + ' ' + f(y) + ' c ' +
+    f(x - r) + ' ' + f(y - k) + ' ' + f(x - k) + ' ' + f(y - r) + ' ' + f(x) + ' ' + f(y - r) + ' c ' +
+    f(x + k) + ' ' + f(y - r) + ' ' + f(x + r) + ' ' + f(y - k) + ' ' + f(x + r) + ' ' + f(y) + ' c S\n';
 }
 
 function hexToRg(h) {
@@ -1292,6 +1608,15 @@ function buildPDF() {
   });
   c += '0 0 0 rg\n';
 
+  /* crystals print as open rings so they stay distinguishable from the
+     fibre dots whether or not the colour key is switched on */
+  if (crystals.length) {
+    const cr = Math.max(1.1, symR[3] * 1.7);
+    c += '0.35 w\n' + (S.showSizes ? hexToRg(S.crysColor) : '0 0 0') + ' RG\n';
+    crystals.forEach(cy => { c += ringPath(ox + cy.x * k, oy + cy.y * k, cr); });
+    c += '0 0 0 RG\n';
+  }
+
   if (S.showFigure && S.figH > 0) {
     c += '0.72 0.72 0.72 rg\n';
     figureShapes().forEach(poly => {
@@ -1311,7 +1636,7 @@ function buildPDF() {
       f2(oy + p.y * k - 5) + ' Td (' + pdfEsc(p.name + '  ' + fmt(p.w) + ' x ' + fmt(p.h)) + ') Tj ET\n';
   });
 
-  const lw = 64 * sf, lh = 34 * sf;
+  const lw = 64 * sf, lh = 39 * sf;
   const lx = PW - mr - 6 - lw, ly = PH - mt - 6 - lh;
   c += '0.25 w\n' + [lx, ly, lw, lh].map(f2).join(' ') + ' re S\n';
   c += 'BT /F1 ' + (2.6 * sf).toFixed(1) + ' Tf ' + f2(lx + 3 * sf) + ' ' + f2(ly + lh - 5 * sf) + ' Td (FIBRE CORE SCHEDULE) Tj ET\n';
@@ -1323,11 +1648,20 @@ function buildPDF() {
     c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
       pdfEsc(f.d.toFixed(2) + ' mm dia    ' + stats.counts[i] + ' nr') + ') Tj ET\n';
   });
+  if (crystals.length) {
+    const yy = ly + lh - (10 + 4 * 5.2) * sf;
+    c += '0.35 w\n' + (S.showSizes ? hexToRg(S.crysColor) : '0 0 0') + ' RG\n';
+    c += ringPath(lx + 5 * sf, yy + 0.9 * sf, Math.max(1.1, symR[3] * 1.7));
+    c += '0 0 0 RG\n';
+    c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
+      pdfEsc('Crystal, size by supplier    ' + stats.crysTotal + ' nr') + ') Tj ET\n';
+  }
 
   const tb = [
     ['DRAWING', S.title],
     ['SCALE', '1 : ' + den + '  at ' + S.sheet + ' landscape'],
-    ['DOTS', stats.total + ' nr over ' + fmt(stats.grossArea, 2) + ' m2 of panel, average ' + fmt(stats.gross, 1) + ' per m2'],
+    ['DOTS', stats.total + ' fibres over ' + fmt(stats.grossArea, 2) + ' m2 of panel, average ' +
+      fmt(stats.gross, 1) + ' per m2, plus ' + stats.crysTotal + ' crystals'],
     ['GRADIENT', 'bottom ' + fmt(S.dBot, 1) + ' / mid ' + fmt(S.dMid, 1) + ' / top ' + fmt(S.dTop, 1) +
       ' per m2, ' + S.curveMode + ' blend, referenced to overall height ' + fmt(g.wallH) + ' mm'],
     ['SETTING OUT', 'seed ' + S.seed + ', evenness ' + S.even.toFixed(2) + ', edge keep out ' + fmt(S.margin) + ' mm']
@@ -1345,10 +1679,11 @@ function buildPDF() {
   c2 += 'BT /F1 5 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 12) + ' Td (FIBRE OPTIC DOT SCHEDULE) Tj ET\n';
   c2 += 'BT /F1 3 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 19) + ' Td (' + pdfEsc(S.title) + ') Tj ET\n';
 
-  const cols = [0, 36, 66, 96, 126, 156, 186, 222];
-  const tableR = ml + 6 + cols[7] + 40;
+  const cols = [0, 30, 56, 82, 108, 134, 164, 192, 222];
+  const tableR = ml + 6 + cols[8] + 40;
   const top = PH - mt - 32;
-  const head = ['PANEL'].concat(FIBRES.map(f => f.d.toFixed(2) + ' mm')).concat(['TOTAL', 'AREA m2', 'PANEL SIZE mm']);
+  const head = ['PANEL'].concat(FIBRES.map(f => f.d.toFixed(2) + ' mm'))
+    .concat(['CRYSTAL', 'TOTAL', 'AREA m2', 'PANEL SIZE mm']);
   head.forEach((h, i) => {
     c2 += 'BT /F1 2.6 Tf ' + f2(ml + 6 + cols[i]) + ' ' + f2(top) + ' Td (' + pdfEsc(h) + ') Tj ET\n';
   });
@@ -1357,18 +1692,18 @@ function buildPDF() {
   stats.perPanel.forEach((row, i) => {
     const yy = top - 8 - i * 6;
     const p = g.panels[i];
-    [p.name, row[0], row[1], row[2], row[3], row.reduce((a, b) => a + b, 0),
+    [p.name, row[0], row[1], row[2], row[3], stats.crysPanel[i], row.reduce((a, b) => a + b, 0),
     fmt(p.area / 1e6, 2), fmt(p.w) + ' x ' + fmt(p.h)].forEach((v, j) => {
       c2 += 'BT /F1 3 Tf ' + f2(ml + 6 + cols[j]) + ' ' + f2(yy) + ' Td (' + pdfEsc(v) + ') Tj ET\n';
     });
   });
   const ty = top - 8 - stats.perPanel.length * 6 - 2;
   c2 += '0.25 w\n' + f2(ml + 4) + ' ' + f2(ty + 4) + ' m ' + f2(tableR) + ' ' + f2(ty + 4) + ' l S\n';
-  ['TOTAL'].concat(stats.counts).concat([stats.total, fmt(stats.grossArea, 2), '']).forEach((v, j) => {
+  ['TOTAL'].concat(stats.counts).concat([stats.crysTotal, stats.total, fmt(stats.grossArea, 2), '']).forEach((v, j) => {
     c2 += 'BT /F1 3 Tf ' + f2(ml + 6 + cols[j]) + ' ' + f2(ty) + ' Td (' + pdfEsc(v) + ') Tj ET\n';
   });
 
-  const noteX = tableR + 26;
+  const noteX = tableR + 22;
   const notes = [
     'Dot coordinates are issued separately as a CSV, measured from the bottom left corner of each panel bounding box.',
     'Density gradient: ' + fmt(S.dBot, 1) + ' per m2 at the base of the arrangement, ' + fmt(S.dMid, 1) +
@@ -1376,13 +1711,16 @@ function buildPDF() {
     'Achieved average ' + fmt(stats.gross, 1) + ' dots per m2 over ' + fmt(stats.grossArea, 2) + ' m2 of panel.',
     'Pattern generated from seed ' + S.seed + '. The same seed always reproduces the same layout.',
     'Minimum spacing factor ' + S.even.toFixed(2) + '. No dot is placed within ' + fmt(S.margin) + ' mm of a panel edge.',
-    'Drill sizes to suit the fibre core plus tolerance. Confirm with the fibre supplier before drilling.'
+    'Drill sizes to suit the fibre core plus tolerance. Confirm with the fibre supplier before drilling.',
+    'Crystals, ' + stats.crysTotal + ' nr, are shown as open rings marking position only. The ring is ' +
+    'an illustration and is not a stated size or type. Confirm the crystal, its fixing and how it is lit ' +
+    'with the supplier before setting out. They are scattered at random and do not follow the density gradient.'
   ];
   c2 += 'BT /F1 2.8 Tf ' + f2(noteX) + ' ' + f2(top) + ' Td (NOTES) Tj ET\n';
   c2 += '0.25 w\n' + f2(noteX) + ' ' + f2(top - 2.5) + ' m ' + f2(PW - mr - 4) + ' ' + f2(top - 2.5) + ' l S\n';
   let ny = top - 8;
   notes.forEach((n, i) => {
-    wrapText(n, 72).forEach((ln, j) => {
+    wrapText(n, 64).forEach((ln, j) => {
       c2 += 'BT /F1 2.6 Tf ' + f2(noteX + (j ? 5 : 0)) + ' ' + f2(ny) + ' Td (' +
         pdfEsc(j ? ln : (i + 1) + '.  ' + ln) + ') Tj ET\n';
       ny -= 4;
@@ -1465,7 +1803,11 @@ function shareLink() {
 function fallbackCopy(text, done) {
   const ta = document.createElement('textarea');
   ta.value = text;
+  /* pinned to the corner rather than left at its static position, otherwise
+     select() below can scroll the page to reach it, same as the toggles did */
   ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '0';
   ta.style.opacity = '0';
   document.body.appendChild(ta);
   ta.select();
@@ -1518,6 +1860,10 @@ function setMode(m) {
 function syncInputs() {
   ['margin', 'dBot', 'dMid', 'dTop', 'target', 'seed', 'title'].forEach(k => { $(k).value = S[k]; });
   $('curveMode').value = S.curveMode;
+  $('crystals').checked = S.crystals;
+  $('crysDia').value = S.crysDia;
+  $('crysColor').value = S.crysColor;
+  $('crysAll').value = S.crysAll; $('crysAllVal').textContent = S.crysAll;
   $('sheet').value = S.sheet;
   $('even').value = S.even; $('evenVal').textContent = S.even.toFixed(2);
   $('bias').value = S.bias; $('biasVal').textContent = (S.bias > 0 ? '+' : '') + S.bias.toFixed(1);
@@ -1538,6 +1884,7 @@ function syncInputs() {
 function init() {
   drawPanelRows();
   drawFibreRows();
+  drawCrystalRows();
   bindCurve();
 
   bindNum('margin', 'margin');
@@ -1563,6 +1910,17 @@ function init() {
   $('glow').addEventListener('input', e => {
     S.glow = +e.target.value; $('glowVal').textContent = S.glow.toFixed(1) + 'x'; renderCanvas();
   });
+  $('crystals').addEventListener('change', e => { S.crystals = e.target.checked; regen(); });
+  $('crysDia').addEventListener('input', e => { S.crysDia = Math.max(0.5, +e.target.value || 0.5); renderCanvas(); updateReadouts(); });
+  $('crysColor').addEventListener('input', e => { S.crysColor = e.target.value; renderCanvas(); updateReadouts(); });
+  $('crysAll').addEventListener('input', e => {
+    S.crysAll = +e.target.value;
+    $('crysAllVal').textContent = S.crysAll;
+    S.crysPer = S.panels.map(() => S.crysAll);
+    drawCrystalRows();
+    regen();
+  });
+
   $('starColor').addEventListener('input', e => { S.starColor = e.target.value; renderCanvas(); });
   $('glowColor').addEventListener('input', e => { S.glowColor = e.target.value; renderCanvas(); });
   $('twinkle').addEventListener('change', e => { S.twinkle = e.target.checked; renderCanvas(); });
@@ -1591,11 +1949,12 @@ function init() {
   $('addPanel').addEventListener('click', () => {
     const g = layout();
     S.panels.push({ name: 'P' + (S.panels.length + 1), x: g.wallW + 200, y: 0, w: 1200, h: 2700, poly: rect(1200, 2700) });
-    drawPanelRows(); regen(true);
+    S.crysPer.push(S.crysAll);
+    drawPanelRows(); drawCrystalRows(); regen(true);
   });
   $('resetPanels').addEventListener('click', () => {
     S.panels = clonePanels(DRAWING_PANELS);
-    drawPanelRows(); regen(true);
+    drawPanelRows(); drawCrystalRows(); regen(true);
   });
 
   $('normalize').addEventListener('click', () => {
@@ -1628,7 +1987,7 @@ function init() {
         Object.keys(o).forEach(k => { if (k in S) S[k] = o[k]; });
         if (Array.isArray(o.dias)) o.dias.forEach((d, i) => { if (FIBRES[i]) FIBRES[i].d = d; });
         if (Array.isArray(o.cols)) o.cols.forEach((c, i) => { if (FIBRES[i]) FIBRES[i].color = c; });
-        syncInputs(); drawPanelRows(); drawFibreRows(); drawCurve(); regen(true);
+        syncInputs(); drawPanelRows(); drawFibreRows(); drawCrystalRows(); drawCurve(); regen(true);
       } catch (err) { alert('That file could not be read as a saved setup.'); }
     };
     r.readAsText(f);
@@ -1672,7 +2031,7 @@ function init() {
 
   new ResizeObserver(() => { if (stats) renderCanvas(); }).observe(host);
 
-  if (readHash()) { drawPanelRows(); drawFibreRows(); }
+  if (readHash()) { drawPanelRows(); drawFibreRows(); drawCrystalRows(); }
   syncInputs();
   setMode(MODES.indexOf(S.mode) >= 0 ? S.mode : 'night');
   drawCurve();

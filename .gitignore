@@ -1,0 +1,40 @@
+# Working notes and design write ups. Kept out of the repo because they
+# carry project context, client questions and the note about the real
+# geometry in DRAWING_PANELS. They stay on disk, they just are not published.
+docs/
+
+# Dependencies. jsdom is for the test suite only, the page itself has none.
+# package-lock.json is deliberately NOT ignored, it pins the test environment.
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.npm/
+
+# Python. Only `npm run serve` touches it, and that should point at a venv
+# rather than the system interpreter.
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Documents issued by the tool itself. Regenerate them from a share link or a
+# saved setup rather than committing a stale set.
+*-setup.json
+*-coordinates.csv
+*-preview.svg
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
