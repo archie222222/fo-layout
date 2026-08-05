@@ -152,6 +152,10 @@ input[type=range]:hover::-moz-range-thumb{background:var(--accent)}
 .credit p{margin:0 0 3px;color:var(--text-faint);font-size:11px;line-height:1.5}
 .credit p:last-child{margin-bottom:0}
 .credit b{font-weight:500;color:var(--text-dim)}
+.disclaimer{
+  border-left:2px solid var(--warn);padding:1px 0 1px 9px;margin-bottom:11px!important;
+  color:var(--text-dim)!important;
+}
 
 /* panel table */
 table.panels{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
@@ -449,6 +453,7 @@ body.present header{display:none}
   </div>
 
   <div class="grp credit">
+    <p class="disclaimer" id="disclaimer"></p>
     <p>Fibre optic lighting system by <b>Creation Gulf</b></p>
     <p>Setting out tool by <b>Archie A. Apa</b></p>
   </div>
@@ -521,6 +526,12 @@ const FIG = {
   [-0.091, 0.986], [-0.091, 1.000], [-0.014, 1.000], [-0.030, 0.982],
   [-0.033, 0.845], [-0.017, 0.660], [-0.010, 0.508]]
 };
+
+/* One wording, shared by the app and both pages of the PDF, so what is on the
+   screen and what is on the sheet can never drift apart. */
+const DISCLAIMER = 'This layout is produced by a setting out tool and is issued for ' +
+  'illustrative purposes only. All quantities, positions and details are to be verified ' +
+  'and confirmed by Creation Gulf before manufacture, procurement or installation.';
 
 /* Creation Gulf identity, traced from images/CG Black.svg. Embedded rather than
    linked so index.html stays a single self contained file. Three gradient marks
@@ -1824,7 +1835,7 @@ function buildPDF() {
   /* right hand end of the title block: supplier, author and date in a second
      column, with the logo outboard of them and vertically centred in the block */
   [['SUPPLIER', 'Creation Gulf'],
-  ['DRAWN BY', 'Archie A. Apa'],
+  ['DRAWN BY', 'Fibre Optic Setting Out Tool by Archie Apa'],
   ['DATE', today]].forEach((row, i) => {
     const yy = mb + tbH - 5 - i * 4.4;
     c += 'BT /F1 2.2 Tf ' + f2(ml + 230) + ' ' + f2(yy) + ' Td (' + pdfEsc(row[0]) + ') Tj ET\n';
@@ -1832,6 +1843,10 @@ function buildPDF() {
   });
   const lgH = 14, lgW = lgH * CG.vb[2] / CG.vb[3];
   c += cgLogoPDF(PW - mr - 4 - lgW, mb + (tbH - lgH) / 2, lgH);
+  /* sits in the gap between the title block and the drawing area, so it reads
+     on the sheet itself rather than only in the notes on page two */
+  c += 'BT /F1 2.2 Tf ' + f2(ml + 4) + ' ' + f2(mb + tbH + 2.5) +
+    ' Td (' + pdfEsc(DISCLAIMER) + ') Tj ET\n';
 
   /* page two, the schedule */
   let c2 = base + ' 0 0 ' + base + ' 0 0 cm\n0.4 w\n0 0 0 RG\n';
@@ -1840,8 +1855,6 @@ function buildPDF() {
   c2 += 'BT /F1 3 Tf ' + f2(ml + 6) + ' ' + f2(PH - mt - 19) + ' Td (' + pdfEsc(S.title) + ') Tj ET\n';
   const lg2 = 10, lg2W = lg2 * CG.vb[2] / CG.vb[3];
   c2 += cgLogoPDF(PW - mr - 6 - lg2W, PH - mt - 8 - lg2, lg2);
-  c2 += 'BT /F1 2.2 Tf ' + f2(PW - mr - 6 - lg2W) + ' ' + f2(PH - mt - 12 - lg2) +
-    ' Td (' + pdfEsc('Supplier: Creation Gulf    Drawn by: Archie A. Apa') + ') Tj ET\n';
 
   const cols = [0, 30, 56, 82, 108, 134, 164, 192, 222];
   const tableR = ml + 6 + cols[8] + 40;
@@ -1869,6 +1882,7 @@ function buildPDF() {
 
   const noteX = tableR + 22;
   const notes = [
+    DISCLAIMER,
     'Dot coordinates are issued separately as a CSV, measured from the bottom left corner of each panel bounding box.',
     'Density gradient: ' + fmt(S.dBot, 1) + ' per m2 at the base of the arrangement, ' + fmt(S.dMid, 1) +
     ' at mid height and ' + fmt(S.dTop, 1) + ' at the top. The gradient is referenced to the overall height so the panels read as one continuous sky.',
@@ -2052,6 +2066,7 @@ function init() {
   /* header sits on a dark surface whatever the canvas theme, so the wordmark
      is always the white variant */
   $('cgLogo').innerHTML = cgLogoSVG('#ffffff', 26);
+  $('disclaimer').textContent = DISCLAIMER;
   drawPanelRows();
   drawFibreRows();
   drawCrystalRows();

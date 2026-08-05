@@ -360,8 +360,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     /Archie A\. Apa/.test(doc.querySelector('.credit').textContent));
 
   const brandPdf = Buffer.from(await (ev('buildPDF()')).arrayBuffer()).toString('latin1');
-  ok('PDF title block names the supplier and the author',
-    /\(Creation Gulf\)/.test(brandPdf) && /\(Archie A\. Apa\)/.test(brandPdf));
+  ok('PDF title block names the supplier and credits the tool',
+    /\(Creation Gulf\)/.test(brandPdf) &&
+    /\(Fibre Optic Setting Out Tool by Archie Apa\)/.test(brandPdf));
+
+  /* the disclaimer is a liability statement. It must reach the sheet itself,
+     not only the notes page, and must read identically in both places and in
+     the app, which is why there is one DISCLAIMER constant. */
+  ok('one disclaimer wording, on the drawing, in the notes and in the app', (() => {
+    const d = ev('DISCLAIMER');
+    const onSheet = brandPdf.includes('(' + d + ') Tj');
+    const inNotes = /\(1\.\s+This layout is produced by a setting out tool/.test(brandPdf);
+    const inApp = doc.getElementById('disclaimer').textContent === d;
+    return onSheet && inNotes && inApp &&
+      /illustrative purposes only/.test(d) && /verified/.test(d) && /Creation Gulf/.test(d);
+  })());
+  ok('the drawing carries no stale second credit line under the page two logo',
+    !/Supplier: Creation Gulf/.test(brandPdf));
   ok('PDF draws the logo in its brand colours, not just as text', (() => {
     const cols = ['0.263 0.580 0.804', '0.314 0.722 0.282', '0.953 0.533 0.141'];
     return cols.every(c => brandPdf.includes(c + ' rg'));
