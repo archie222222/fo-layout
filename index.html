@@ -363,6 +363,8 @@ body.present header{display:none}
     <div class="row" style="margin-top:14px"><label for="crysAll">All panels</label><b id="crysAllVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">6</b></div>
     <input type="range" id="crysAll" min="1" max="30" step="1" value="6" style="width:100%">
     <div id="crysRows" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:14px"><label for="crysBias">Distribution</label><b id="crysBiasVal" style="font-family:var(--mono);font-size:11px;color:var(--text-dim)">0.00</b></div>
+    <input type="range" id="crysBias" min="-1" max="1" step="0.05" value="0" style="width:100%">
     <p class="hint">The top slider sets every panel at once. The rows below override it panel by panel. Crystals are scattered evenly at random rather than following the density gradient, and they respect the same edge keep out as the fibres.</p>
     <p class="hint">Symbol size is for illustration only and carries no unit. It changes how the crystal reads on screen and in the preview, nothing else. No crystal dimension is issued on any drawing or schedule. Confirm the crystal, its fixing and how it is lit with the supplier.</p>
   </div>
@@ -1877,6 +1879,8 @@ function syncInputs() {
   $('crysDia').value = S.crysDia;
   $('crysColor').value = S.crysColor;
   $('crysAll').value = S.crysAll; $('crysAllVal').textContent = S.crysAll;
+  $('crysBias').value = S.crysBias;
+  $('crysBiasVal').textContent = (S.crysBias > 0 ? '+' : '') + S.crysBias.toFixed(2);
   $('sheet').value = S.sheet;
   $('even').value = S.even; $('evenVal').textContent = S.even.toFixed(2);
   $('bias').value = S.bias; $('biasVal').textContent = (S.bias > 0 ? '+' : '') + S.bias.toFixed(1);
@@ -1931,6 +1935,11 @@ function init() {
     $('crysAllVal').textContent = S.crysAll;
     S.crysPer = S.panels.map(() => S.crysAll);
     drawCrystalRows();
+    regen();
+  });
+  $('crysBias').addEventListener('input', e => {
+    S.crysBias = +e.target.value;
+    $('crysBiasVal').textContent = (S.crysBias > 0 ? '+' : '') + S.crysBias.toFixed(2);
     regen();
   });
 

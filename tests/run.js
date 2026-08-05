@@ -103,6 +103,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return bad;
       })()`) === 0;
     }));
+  ok('the slider drives the scatter and the readout', (() => {
+    const el = $('crysBias');
+    el.value = '0.6';
+    el.dispatchEvent(new h.win.Event('input'));
+    return ev('S.crysBias') === 0.6 && $('crysBiasVal').textContent === '+0.60';
+  })());
+  ok('a restored state resyncs the slider', (() => {
+    ev('S.crysBias = -0.35'); ev('syncInputs()');
+    return $('crysBias').value === '-0.35' && $('crysBiasVal').textContent === '-0.35';
+  })());
   ev('S.crysBias = 0; generate()');
 
   ok('every crystal inside its polygon and clear of the edge',
