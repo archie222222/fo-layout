@@ -425,7 +425,7 @@ body.present header{display:none}
   <div class="grp">
     <h2>Output</h2>
     <div class="row"><label for="title">Drawing title</label></div>
-    <input class="num wide" type="text" id="title" value="EAU-SD-DV-GF-EL-00-003.1 Fibre Optic Setting Out">
+    <input class="num wide" type="text" id="title" value="CG-EPH-FO-00 Fibre Optic Setting Out">
     <div class="row" style="margin-top:11px"><label for="sheet">Sheet size</label>
       <select class="num" id="sheet">
         <option value="A4">A4 landscape</option>
@@ -672,7 +672,7 @@ const S = {
   trueScale: false,
   mode: 'night',
   sheet: 'A1',
-  title: 'EAU-SD-DV-GF-EL-00-003.1 Fibre Optic Setting Out'
+  title: 'CG-EPH-FO-00 Fibre Optic Setting Out'
 };
 
 let dots = [];
@@ -1748,7 +1748,11 @@ function buildPDF() {
   const today = new Date().toISOString().slice(0, 10);
   const f2 = v => v.toFixed(2);
 
-  /* page one, the drawing */
+  /* The drawing sheet, built twice: once mono for setting out and printing,
+     once colour coded by core size for identifying what goes where. Both are
+     issued every time, so the colour sheet does not depend on how the app's
+     colour toggle happens to be set when the file is written. */
+  function drawingSheet(colour, sheetLabel) {
   let c = base + ' 0 0 ' + base + ' 0 0 cm\n0 0 0 RG\n';
   c += '0.4 w\n' + [ml, mb, PW - ml - mr, PH - mb - mt].map(f2).join(' ') + ' re S\n';
   c += '0.25 w\n' + [ml, mb, PW - ml - mr, tbH].map(f2).join(' ') + ' re S\n';
@@ -1764,7 +1768,7 @@ function buildPDF() {
   FIBRES.forEach((f, fi) => {
     const list = dots.filter(d => d.f === fi);
     if (!list.length) return;
-    c += (S.showSizes ? hexToRg(f.color) : '0 0 0') + ' rg\n';
+    c += (colour ? hexToRg(f.color) : '0 0 0') + ' rg\n';
     list.forEach(d => { c += circPath(ox + d.x * k, oy + d.y * k, symR[fi]); });
   });
   c += '0 0 0 rg\n';
@@ -1773,7 +1777,7 @@ function buildPDF() {
      fibre dots whether or not the colour key is switched on */
   if (crystals.length) {
     const cr = Math.max(1.1, symR[3] * 1.7);
-    c += '0.35 w\n' + (S.showSizes ? hexToRg(S.crysColor) : '0 0 0') + ' RG\n';
+    c += '0.35 w\n' + (colour ? hexToRg(S.crysColor) : '0 0 0') + ' RG\n';
     crystals.forEach(cy => { c += ringPath(ox + cy.x * k, oy + cy.y * k, cr); });
     c += '0 0 0 RG\n';
   }
@@ -1803,7 +1807,7 @@ function buildPDF() {
   c += 'BT /F1 ' + (2.6 * sf).toFixed(1) + ' Tf ' + f2(lx + 3 * sf) + ' ' + f2(ly + lh - 5 * sf) + ' Td (FIBRE CORE SCHEDULE) Tj ET\n';
   FIBRES.forEach((f, i) => {
     const yy = ly + lh - (10 + i * 5.2) * sf;
-    c += (S.showSizes ? hexToRg(f.color) : '0 0 0') + ' rg\n';
+    c += (colour ? hexToRg(f.color) : '0 0 0') + ' rg\n';
     c += circPath(lx + 5 * sf, yy + 0.9 * sf, symR[i]);
     c += '0 0 0 rg\n';
     c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
@@ -1811,11 +1815,11 @@ function buildPDF() {
   });
   if (crystals.length) {
     const yy = ly + lh - (10 + 4 * 5.2) * sf;
-    c += '0.35 w\n' + (S.showSizes ? hexToRg(S.crysColor) : '0 0 0') + ' RG\n';
+    c += '0.35 w\n' + (colour ? hexToRg(S.crysColor) : '0 0 0') + ' RG\n';
     c += ringPath(lx + 5 * sf, yy + 0.9 * sf, Math.max(1.1, symR[3] * 1.7));
     c += '0 0 0 RG\n';
     c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
-      pdfEsc('Crystal, size by supplier    ' + stats.crysTotal + ' nr') + ') Tj ET\n';
+      pdfEsc('Crystal, size by Creation Gulf    ' + stats.crysTotal + ' nr') + ') Tj ET\n';
   }
 
   const tb = [
@@ -1847,6 +1851,15 @@ function buildPDF() {
      on the sheet itself rather than only in the notes on page two */
   c += 'BT /F1 2.2 Tf ' + f2(ml + 4) + ' ' + f2(mb + tbH + 2.5) +
     ' Td (' + pdfEsc(DISCLAIMER) + ') Tj ET\n';
+  /* names the sheet, so the mono and colour copies cannot be confused once
+     they are printed and separated */
+  c += 'BT /F1 3.4 Tf ' + f2(ml + 4) + ' ' + f2(PH - mt - 5) +
+    ' Td (' + pdfEsc(sheetLabel) + ') Tj ET\n';
+  return c;
+  }
+
+  const cMono = drawingSheet(false, 'SETTING OUT');
+  const cColour = drawingSheet(true, 'COLOUR CODED BY FIBRE CORE SIZE');
 
   /* page two, the schedule */
   let c2 = base + ' 0 0 ' + base + ' 0 0 cm\n0.4 w\n0 0 0 RG\n';
@@ -1907,24 +1920,68 @@ function buildPDF() {
     ny -= 2.5;
   });
 
-  const page = n => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PWpt + ' ' + PHpt +
-    '] /Resources << /Font << /F1 7 0 R >> >> /Contents ' + n + ' 0 R >>';
+  /* The share link, printed in full so a paper copy can still be typed out,
+     and repeated as a link annotation so it simply opens on screen. Annotation
+     rectangles live in default user space, not the scaled space the content
+     stream draws in, so the coordinates go through the same `base` factor the
+     `cm` at the top of each stream applies. */
+  const bs = 2.834645669 * ps;
+  const link = location.href.split('#')[0] + '#' + encodeState();
+  /* Sits in the empty area under the schedule table, left of the notes column,
+     because the blob is long. Lines are balanced rather than filled: the state
+     grows if panels are edited, so the line count has to follow the length or
+     the block walks off the bottom of the sheet. */
+  const boxTop = 60, boxBottom = mb + 6, colW = 270;
+  const availH = boxTop - 9 - boxBottom;
+  /* shrink the type until the whole link fits the box. Editing panels puts the
+     full polygons in the blob and it grows by thousands of characters, so a
+     fixed size would walk off the bottom of the sheet. */
+  let fs = 2.0, cpl = 0, need = 0;
+  for (; fs > 1.19; fs -= 0.1) {
+    cpl = Math.floor(colW / (0.5 * fs));
+    need = Math.ceil(link.length / cpl) * fs * 1.5;
+    if (need <= availH) break;
+  }
+  const fits = need <= availH;
+  let ly2 = boxTop;
+  c2 += 'BT /F1 2.8 Tf ' + f2(ml + 6) + ' ' + f2(ly2) + ' Td (VIEW THIS CONFIGURATION) Tj ET\n';
+  ly2 -= 4.5;
+  c2 += 'BT /F1 2.2 Tf ' + f2(ml + 6) + ' ' + f2(ly2) + ' Td (' + pdfEsc(fits
+    ? 'Opens the tool at exactly this layout, seed and settings.'
+    : 'Opens the tool at exactly this layout. Too long to print in full, so use the link area below or Copy link in the tool.') + ') Tj ET\n';
+  ly2 -= 4.5;
+  const linkTop = ly2 + 2.5;
+  const shown = fits ? link : link.slice(0, Math.floor(availH / (fs * 1.5)) * cpl - 3) + '...';
+  for (let i = 0; i < shown.length; i += cpl) {
+    c2 += 'BT /F1 ' + fs.toFixed(1) + ' Tf ' + f2(ml + 6) + ' ' + f2(ly2) +
+      ' Td (' + pdfEsc(shown.substr(i, cpl)) + ') Tj ET\n';
+    ly2 -= fs * 1.5;
+  }
+  const rect = [(ml + 6) * bs, (ly2 + 1) * bs, (PW - mr - 6) * bs, linkTop * bs].map(v => v.toFixed(2)).join(' ');
+  const annot = '/Annots [ << /Type /Annot /Subtype /Link /Rect [' + rect +
+    '] /Border [0 0 0] /A << /S /URI /URI (' + pdfEsc(link) + ') >> >> ]';
+
+  const NOBJ = 9;
+  const page = (n, extra) => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PWpt + ' ' + PHpt +
+    '] /Resources << /Font << /F1 ' + NOBJ + ' 0 R >> >> /Contents ' + n + ' 0 R ' + (extra || '') + '>>';
   const objs = [];
   objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-  objs[2] = '<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>';
+  objs[2] = '<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>';
   objs[3] = page(4);
-  objs[4] = '<< /Length ' + c.length + ' >>\nstream\n' + c + 'endstream';
+  objs[4] = '<< /Length ' + cMono.length + ' >>\nstream\n' + cMono + 'endstream';
   objs[5] = page(6);
-  objs[6] = '<< /Length ' + c2.length + ' >>\nstream\n' + c2 + 'endstream';
-  objs[7] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[6] = '<< /Length ' + cColour.length + ' >>\nstream\n' + cColour + 'endstream';
+  objs[7] = page(8, annot);
+  objs[8] = '<< /Length ' + c2.length + ' >>\nstream\n' + c2 + 'endstream';
+  objs[NOBJ] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
 
   let out = '%PDF-1.4\n';
   const off = [];
-  for (let i = 1; i <= 7; i++) { off[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
+  for (let i = 1; i <= NOBJ; i++) { off[i] = out.length; out += i + ' 0 obj\n' + objs[i] + '\nendobj\n'; }
   const xref = out.length;
-  out += 'xref\n0 8\n0000000000 65535 f \n';
-  for (let i = 1; i <= 7; i++) out += String(off[i]).padStart(10, '0') + ' 00000 n \n';
-  out += 'trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  out += 'xref\n0 ' + (NOBJ + 1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= NOBJ; i++) out += String(off[i]).padStart(10, '0') + ' 00000 n \n';
+  out += 'trailer\n<< /Size ' + (NOBJ + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
 
   const bytes = new Uint8Array(out.length);
   for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;

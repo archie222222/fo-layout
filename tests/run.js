@@ -313,13 +313,70 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const t = pdf.toString('latin1');
     const quoted = /crystal[^)]*?\d+(\.\d+)?\s*mm|\d+(\.\d+)?\s*mm[^)]*?crystal/i.test(t);
     return !quoted && /Confirm the crystal, its fixing and how it is lit/.test(t) &&
-      /size by supplier/.test(t);
+      /size by Creation Gulf/.test(t);
   })());
   ok('PDF records how the crystals were distributed', (() => {
     const t = pdf.toString('latin1');
     return /spread evenly over the panel area/.test(t) && !/do not follow the density gradient/.test(t);
   })());
-  ok('PDF has two pages', /\/Count 2/.test(pdf.toString('latin1')));
+  ok('PDF has three pages', /\/Count 3/.test(pdf.toString('latin1')) &&
+    /\/Kids \[3 0 R 5 0 R 7 0 R\]/.test(pdf.toString('latin1')));
+
+  /* the colour sheet is issued every time, so it must not depend on how the
+     app's colour toggle happens to be set when the file is written */
+  ok('a colour coded sheet is issued whatever the app toggle says', (() => {
+    const shot = t => {
+      const streams = [...t.matchAll(/stream\n([\s\S]*?)endstream/g)].map(x => x[1]);
+      const fibreCol = /0\.310 0\.765 0\.969 rg/;      /* the 0.75mm core colour */
+      return { mono: fibreCol.test(streams[0]), colour: fibreCol.test(streams[1]) };
+    };
+    const offState = shot(pdf.toString('latin1'));
+    return offState.mono === false && offState.colour === true;
+  })(), 'toggle was off for this build');
+
+  ok('each drawing sheet names itself so prints cannot be confused', (() => {
+    const s = pdf.toString('latin1');
+    return /\(SETTING OUT\) Tj/.test(s) && /\(COLOUR CODED BY FIBRE CORE SIZE\) Tj/.test(s);
+  })());
+
+  /* printed in full for paper, and a link annotation for screen */
+  ok('the last page carries the configuration link, printed and clickable', (() => {
+    const s = pdf.toString('latin1');
+    const hasAnnot = /\/Subtype \/Link[\s\S]*?\/URI \(([^)]*)\)/.exec(s);
+    if (!hasAnnot) return false;
+    const uri = hasAnnot[1];
+    return /\/Annots \[/.test(s) && /\(VIEW THIS CONFIGURATION\) Tj/.test(s) &&
+      uri.includes('#') && uri.length > 100 &&
+      s.includes(uri.slice(-40).replace(/[()\\]/g, ''));   /* tail also printed as text */
+  })());
+
+  /* the first version of this ran off the bottom of the sheet: every string
+     was present, so string checks passed while the text was not on the page */
+  ok('every line of the link block lands inside the sheet', (() => {
+    const s = pdf.toString('latin1');
+    const last = [...s.matchAll(/stream\n([\s\S]*?)endstream/g)].map(x => x[1])[2];
+    const ys = [...last.matchAll(/BT \/F1 2\.0 Tf [\d.-]+ (-?[\d.]+) Td/g)].map(m => parseFloat(m[1]));
+    /* virtual A3 is 297 tall with a 10 bottom margin */
+    return ys.length > 0 && Math.min.apply(null, ys) > 10 && Math.max.apply(null, ys) < 287;
+  })(), 'lowest link line');
+
+  /* editing panels puts the full polygons in the blob, so it grows by
+     thousands of characters and the type has to shrink to suit */
+  const bigFit = await (async () => {
+    const n0 = ev('S.panels.length');
+    ev('for(var i=0;i<10;i++){S.panels.push({name:"Z"+i,x:14000+i*1400,y:0,w:1200,h:2700,poly:rect(1200,2700)});S.crysPer.push(6)} generate()');
+    const len = ev('(location.href.split("#")[0] + "#" + encodeState()).length');
+    const big = Buffer.from(await (ev('buildPDF()')).arrayBuffer()).toString('latin1');
+    const last = [...big.matchAll(/stream\n([\s\S]*?)endstream/g)].map(x => x[1])[2];
+    const ys = [...last.matchAll(/BT \/F1 [\d.]+ Tf [\d.-]+ (-?[\d.]+) Td \(https?:/g)]
+      .concat([...last.matchAll(/BT \/F1 (?:1\.\d|2\.0) Tf [\d.-]+ (-?[\d.]+) Td/g)])
+      .map(m => parseFloat(m[1]));
+    ev('S.panels.length=' + n0 + '; S.crysPer.length=' + n0 + '; generate()');
+    return { len, low: ys.length ? Math.min.apply(null, ys) : null };
+  })();
+  ok('the link block still lands on the sheet with a much larger blob',
+    bigFit.len > 1500 && bigFit.low !== null && bigFit.low > 10,
+    bigFit.len + ' char link, lowest line at y ' + bigFit.low);
   for (const sheetSize of ['A4', 'A3', 'A2', 'A1', 'A0']) {
     ev('S.sheet="' + sheetSize + '"');
     const b = Buffer.from(await (ev('buildPDF()')).arrayBuffer());
