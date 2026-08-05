@@ -676,7 +676,8 @@ const NSLICE = 320;
    bias, which is what makes the default bit for bit what it was before the
    control existed. */
 function crystalWeight(t) {
-  return S.crysBias ? Math.exp(S.crysBias * 2 * (clamp(t, 0, 1) - 0.5)) : 1;
+  const bias = clamp(S.crysBias, -1, 1);
+  return bias ? Math.exp(bias * 2 * (clamp(t, 0, 1) - 0.5)) : 1;
 }
 
 function sliceTable(p, wallH) {
@@ -715,7 +716,8 @@ function profileAverage() {
 
 /* ---------- point generation ---------- */
 
-/* one uniformly distributed point inside the panel, clear of the edges */
+/* one point inside the panel, clear of the edges, distributed however the
+   caller's cdf weights it */
 function samplePoint(p, T, cdf, total, rnd) {
   for (let q = 0; q < 40; q++) {
     const u = rnd() * total;
@@ -784,9 +786,10 @@ function crystalClear(m, cell, x, y) {
   return true;
 }
 
-/* Crystals scatter evenly at random, they do not follow the gradient. Each
-   panel draws from its own stream, so retuning one panel's count leaves every
-   other panel exactly where it was. */
+/* Crystals follow their own distribution weighting (crystalWeight), referenced
+   to overall wall height like the fibre profile but independent of it, and
+   flat at the default bias. Each panel draws from its own stream, so
+   retuning one panel's count leaves every other panel exactly where it was. */
 function generateCrystals(g) {
   crystals = [];
   if (!S.crystals) return;
@@ -799,7 +802,16 @@ function generateCrystals(g) {
     const T = sliceTable(p, g.wallH);
     if (T.area <= 0) return;
     const near = fibreHash(dots.filter(d => d.p === pi), cell);
-    const rmin = 0.6 * Math.sqrt(T.area / n);
+    /* base spacing target, panel wide. The sampler favours whichever band
+       crysBias favours, so the spacing test has to relax there and tighten
+       where crystals are meant to thin, or it fights the sampler back
+       toward uniform. Scaled per candidate by its local weight relative to
+       the panel mean (T.ctot / T.area), so it depends on the candidate's
+       height and cannot be hoisted out of the loop. At zero bias
+       crystalWeight is exactly 1 and ctot equals area bit for bit, so the
+       scale factor is exactly 1 and this is the original panel wide rmin. */
+    const baseRmin = 0.6 * Math.sqrt(T.area / n);
+    const meanWeight = T.ctot / T.area;
     const placed = [];
     for (let i = 0; i < n; i++) {
       let bx = 0, by = 0, best = -Infinity, ok = false;
@@ -808,6 +820,8 @@ function generateCrystals(g) {
         if (!pt) continue;
         if (!crystalClear(near, cell, pt[0], pt[1])) continue;
         ok = true;
+        const t = (p.y + pt[1]) / g.wallH;
+        const rmin = baseRmin / Math.sqrt(crystalWeight(t) / meanWeight);
         let d = Infinity;
         for (let q = 0; q < placed.length; q++) {
           d = Math.min(d, Math.hypot(placed[q][0] - pt[0], placed[q][1] - pt[1]));

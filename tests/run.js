@@ -82,6 +82,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return ev('stats.crysPanel').join('/') === '6/6/6/6/6/6';
   }));
 
+  /* the spacing target has to scale with the local weight or it fights the
+     sampler back toward uniform. Pre-fix the mean height only spread 0.123
+     between full bias; the sampler's intent is about 0.222. Measured after
+     the fix, 0.170, threshold set with headroom below that and clear of the
+     pre-fix figure. */
+  const crysMeanHeight = () => ev(`(function(){
+    var H = stats.g.wallH, s = 0, n = 0;
+    crystals.forEach(function(c){ s += c.y / H; n++; });
+    return s / n;
+  })()`);
+  ev('S.crysBias = 1; generate()');
+  const crysMeanUp = crysMeanHeight();
+  ev('S.crysBias = -1; generate()');
+  const crysMeanDn = crysMeanHeight();
+  ok('the spacing target scales with local weight, not just the sampler',
+    crysMeanUp - crysMeanDn > 0.15,
+    'mean height up ' + crysMeanUp.toFixed(3) + ', down ' + crysMeanDn.toFixed(3) +
+    ', spread ' + (crysMeanUp - crysMeanDn).toFixed(3));
+
   /* the bias only picks the slice. Everything that runs on the candidate
      afterwards must still hold at the extremes. */
   ok('keep out, polygon and fibre clearance all hold at full bias',
