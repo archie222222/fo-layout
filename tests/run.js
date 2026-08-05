@@ -2,6 +2,7 @@
    Every check that caught a real bug during development is kept here. */
 
 const { boot, ready } = require('./harness');
+const crypto = require('crypto');
 
 let pass = 0, fail = 0;
 const group = name => console.log('\n' + name);
@@ -44,6 +45,66 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   group('crystals');
   ok('default six per panel', ev('stats.crysPanel').join('/') === '6/6/6/6/6/6');
   ok('one sub slider per panel', qsa('input[data-cr]').length === 6);
+
+  /* The bias must be inert at 0. Every share link made before the control
+     existed omits crysBias, so applyState leaves it at the default, and a
+     default that moved anything would silently change those layouts.
+     Baseline captured from the pre-change build, seed 4821, 36 crystals. */
+  const crysSig = () => crypto.createHash('sha256')
+    .update(ev('crystals.map(function(c){return c.x.toFixed(2)+","+c.y.toFixed(2)}).join(";")'))
+    .digest('hex').slice(0, 16);
+  ok('bias 0 reproduces the pre-change scatter exactly',
+    ev('S.crysBias') === 0 && crysSig() === 'deefc09ddf0c9add', crysSig());
+
+  /* thirds of the whole arrangement, not of each panel, because the gradient
+     is referenced to overall height so the six panels read as one sky */
+  const crysThirds = () => JSON.parse(ev(`(function(){
+    var H = stats.g.wallH, b = [0, 0, 0];
+    crystals.forEach(function(c){ b[Math.min(2, Math.floor(c.y / H * 3))]++; });
+    return JSON.stringify(b);
+  })()`));
+
+  const crysBase = crysThirds();
+  ev('S.crysBias = 1; generate()');
+  const crysUp = crysThirds();
+  ok('positive bias moves crystals up the wall',
+    crysUp[2] > crysBase[2] && crysUp[0] < crysBase[0],
+    crysBase.join('/') + '  ->  ' + crysUp.join('/'));
+
+  ev('S.crysBias = -1; generate()');
+  const crysDn = crysThirds();
+  ok('negative bias mirrors it',
+    crysDn[0] > crysBase[0] && crysDn[2] < crysBase[2],
+    crysBase.join('/') + '  ->  ' + crysDn.join('/'));
+
+  ok('counts are untouched at every bias', [-1, 0, 1].every(b => {
+    ev('S.crysBias = ' + b + '; generate()');
+    return ev('stats.crysPanel').join('/') === '6/6/6/6/6/6';
+  }));
+
+  /* the bias only picks the slice. Everything that runs on the candidate
+     afterwards must still hold at the extremes. */
+  ok('keep out, polygon and fibre clearance all hold at full bias',
+    [-1, 1].every(b => {
+      ev('S.crysBias = ' + b + '; generate()');
+      return ev(`(function(){
+        var bad = 0;
+        crystals.forEach(function(c){
+          var p = S.panels[c.p];
+          if (!inside(p.poly, c.px, c.py)) bad++;
+          if (!edgeClear(p.poly, c.px, c.py, S.margin - 0.5)) bad++;
+          dots.forEach(function(d){
+            if (d.p !== c.p) return;
+            var dx = d.x - c.x, dy = d.y - c.y;
+            var need = CRYS_NOMINAL / 2 + FIBRES[d.f].d / 2 + CRYS_WEB;
+            if (Math.sqrt(dx * dx + dy * dy) < need - 0.001) bad++;
+          });
+        });
+        return bad;
+      })()`) === 0;
+    }));
+  ev('S.crysBias = 0; generate()');
+
   ok('every crystal inside its polygon and clear of the edge',
     ev(`(function(){var n=0;crystals.forEach(function(c){var p=S.panels[c.p];
       if(!inside(p.poly,c.px,c.py)||!edgeClear(p.poly,c.px,c.py,S.margin-0.5))n++});return n})()`) === 0);

@@ -537,6 +537,7 @@ const S = {
   crystals: true,
   crysAll: 6,
   crysPer: [6, 6, 6, 6, 6, 6],
+  crysBias: 0,
   crysDia: 3,
   crysColor: '#b388ff',
   dotScale: 6,
@@ -666,26 +667,38 @@ function densityAt(t) {
 
 const NSLICE = 320;
 
+/* Where crystals sit up the wall, on their own gradient. Referenced to the
+   overall arrangement height like the fibre profile, so the six panels read
+   as one sky rather than each skewing about its own centre. Strictly
+   positive, so no band is ever starved. Short circuits to exactly 1 at zero
+   bias, which is what makes the default bit for bit what it was before the
+   control existed. */
+function crystalWeight(t) {
+  return S.crysBias ? Math.exp(S.crysBias * 2 * (clamp(t, 0, 1) - 0.5)) : 1;
+}
+
 function sliceTable(p, wallH) {
   const dy = p.h / NSLICE;
   const len = new Float64Array(NSLICE);
   const cdf = new Float64Array(NSLICE);
-  const ucdf = new Float64Array(NSLICE);
+  const ccdf = new Float64Array(NSLICE);
   const iv = [];
-  let tot = 0, area = 0;
+  let tot = 0, area = 0, ctot = 0;
   for (let i = 0; i < NSLICE; i++) {
     const yLocal = (i + 0.5) * dy;
+    const t = (p.y + yLocal) / wallH;
     const cuts = spans(p.poly, yLocal);
     iv.push(cuts);
     let L = 0;
     cuts.forEach(s => { L += s[1] - s[0]; });
     len[i] = L;
     area += L * dy;
-    ucdf[i] = area;
-    tot += densityAt((p.y + yLocal) / wallH) * L * dy / 1e6;
+    ctot += crystalWeight(t) * L * dy;
+    ccdf[i] = ctot;
+    tot += densityAt(t) * L * dy / 1e6;
     cdf[i] = tot;
   }
-  return { dy: dy, len: len, cdf: cdf, ucdf: ucdf, iv: iv, tot: tot, area: area };
+  return { dy: dy, len: len, cdf: cdf, ccdf: ccdf, iv: iv, tot: tot, area: area, ctot: ctot };
 }
 
 function profileAverage() {
@@ -789,7 +802,7 @@ function generateCrystals(g) {
     for (let i = 0; i < n; i++) {
       let bx = 0, by = 0, best = -Infinity, ok = false;
       for (let a = 0; a < 40; a++) {
-        const pt = samplePoint(p, T, T.ucdf, T.area, rnd);
+        const pt = samplePoint(p, T, T.ccdf, T.ctot, rnd);
         if (!pt) continue;
         if (!crystalClear(near, cell, pt[0], pt[1])) continue;
         ok = true;
