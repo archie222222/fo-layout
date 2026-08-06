@@ -176,6 +176,14 @@ table.panels input[type=number]::-webkit-inner-spin-button{-webkit-appearance:no
 table.panels input[type=number]{-moz-appearance:textfield;appearance:textfield}
 table.panels input.nm{text-align:left}
 table.panels input.dim{text-align:right}
+/* the zone table carries a seventh column, so it runs tighter than the panels */
+table.zones td{padding:0 3px 4px 0}
+table.zones input{padding:4px 3px;font-size:10.5px}
+table.zones .nm{min-width:46px}
+table.zones select{
+  width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:3px;
+  padding:3px 1px;font-family:var(--mono);font-size:10.5px;color:var(--text);
+}
 td.del{width:22px;padding-right:0}
 td.del button{background:none;border:0;color:var(--text-faint);padding:2px 4px;font-size:13px;line-height:1}
 td.del button:hover{color:var(--warn)}
@@ -326,6 +334,21 @@ body.present header{display:none}
     </div>
     <div class="row" style="margin-top:11px"><label for="margin">Keep out from panel edge</label><input class="num" type="number" id="margin" value="75" min="0" step="5"><span class="unit">mm</span></div>
     <p class="hint">Outlines are taken from EAU-SD-DV-GF-EL-00-003.1, including the arched heads, radiused corners and notched bases. W and H scale a panel, X and Y move it. The gradient is referenced to the overall height of the arrangement, so all six panels read as one sky.</p>
+  </div>
+
+  <div class="grp">
+    <h2>Speaker zones</h2>
+    <table class="panels zones">
+      <thead><tr><th>Panel</th><th>Name</th><th>W</th><th>H</th><th>X</th><th>Y</th><th></th></tr></thead>
+      <tbody id="zoneRows"></tbody>
+    </table>
+    <div class="btnrow" style="margin-top:9px">
+      <button class="btn" id="addZone">Add speaker</button>
+      <button class="btn" id="resetZones">Reset to drawing</button>
+    </div>
+    <label class="tgl" style="margin-top:12px"><input type="checkbox" id="showZones" checked><span class="track"></span><span>Draw the speaker outlines</span></label>
+    <p class="hint">Speakers sit behind the panel face, so no fibre or crystal is placed inside these rectangles. X and Y are to the bottom left corner of the zone, measured from the bottom left corner of the panel bounding box. The area is taken off that panel, so its dot count and its scheduled area both come down with it.</p>
+    <p class="hint">The toggle hides the outline on screen, on the PDF and on the SVG. It does not put the dots back. The zones are listed in the PDF notes either way.</p>
   </div>
 
   <div class="grp">
@@ -484,6 +507,18 @@ const DRAWING_PANELS = [
   { name: 'P5', x: 8604.2, y: 338.7, w: 1064.7, h: 10140.9, poly: [[1064.7,11.6],[1064.7,10129.3],[1053,10140.9],[11.6,10140.9],[0,10129.3],[0,11.6],[11.6,0],[1053,0]] },
   { name: 'P6', x: 9973.7, y: 0, w: 2034.1, h: 10621.4, poly: [[2034.1,11.6],[2034.1,10425.6],[2032,10427.8],[2027.8,10465.9],[2015.1,10501.8],[1996,10533.6],[1952.6,10579.1],[1923,10598.1],[1887,10615.1],[1870.1,10617.2],[1868,10619.3],[1857.4,10619.3],[1855.3,10621.4],[138.6,10621.4],[136.5,10619.3],[125.9,10619.3],[94.2,10608.7],[83.6,10600.3],[77.3,10598.1],[60.3,10585.5],[31.8,10556.9],[19,10535.7],[4.2,10504],[2.1,10484.9],[0,10482.8],[0,350.3],[11.6,338.7],[282.6,338.7],[283.6,181],[295.3,169.3],[1539.9,169.3],[1540.9,11.6],[1552.6,0],[2022.5,0]] }
 ];
+
+/* Speakers sitting behind the panel face. A fibre tail drilled in front of one
+   has nowhere to go, so these rectangles come out of the usable area
+   altogether, exactly as a notched base does. x and y locate the bottom left
+   corner from the bottom left of the panel bounding box, y measured up, the
+   same convention the CSV uses for dot coordinates. */
+const DRAWING_ZONES = [
+  { p: 0, name: 'Speaker 1', w: 346, h: 109, x: 262, y: 2695 },
+  { p: 2, name: 'Speaker 2', w: 346, h: 109, x: 398, y: 2458 },
+  { p: 4, name: 'Speaker 3', w: 286, h: 109, x: 400, y: 2642 },
+  { p: 5, name: 'Speaker 4', w: 349, h: 723, x: 815, y: 6324 }
+];
 /* ------------------------------------------------------------------
    Fibre optic dot layout. Everything is in millimetres. Wall origin is
    the bottom left of the overall arrangement, y measured up. Panel
@@ -640,8 +675,14 @@ function clonePanels(src) {
   }));
 }
 
+function cloneZones(src) {
+  return src.map(z => ({ p: z.p, name: z.name, w: z.w, h: z.h, x: z.x, y: z.y }));
+}
+
 const S = {
   panels: clonePanels(DRAWING_PANELS),
+  zones: cloneZones(DRAWING_ZONES),
+  showZones: true,
   margin: 75,
   dBot: 11.6, dMid: 29, dTop: 46.5,
   curveMode: 'smooth',
@@ -705,6 +746,13 @@ function rect(w, h) { return [[0, 0], [w, 0], [w, h], [0, h]]; }
 function resize(p, w, h) {
   const sx = w / p.w, sy = h / p.h;
   p.poly = p.poly.map(v => [v[0] * sx, v[1] * sy]);
+  /* zones belong to the panel, so they scale with it rather than staying at
+     their old position while the outline moves out from under them */
+  const i = S.panels.indexOf(p);
+  if (i >= 0) S.zones.forEach(z => {
+    if (z.p !== i) return;
+    z.x *= sx; z.w *= sx; z.y *= sy; z.h *= sy;
+  });
   p.w = w; p.h = h;
 }
 
@@ -758,10 +806,71 @@ function spans(poly, y) {
   return out;
 }
 
+/* ---------- speaker zones ---------- */
+
+/* the rectangles on one panel, ignoring any that has been collapsed to nothing */
+function zonesFor(pi) {
+  return S.zones.filter(z => z.p === pi && z.w > 0 && z.h > 0);
+}
+
+function inZone(zs, x, y) {
+  for (let i = 0; i < zs.length; i++) {
+    const z = zs[i];
+    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return true;
+  }
+  return false;
+}
+
+/* Take the zones out of one slice's intervals. A speaker is a hole in the
+   panel rather than a keep out, so it comes off the spans before anything is
+   counted or sampled, which is how a notched base already behaves. Everything
+   downstream then follows for free: area, expected count, both cumulative
+   distributions and every spacing target derived from them. */
+function cutZones(cuts, zs, y) {
+  if (!zs.length) return cuts;
+  let out = cuts;
+  for (let i = 0; i < zs.length && out.length; i++) {
+    const z = zs[i];
+    if (y <= z.y || y >= z.y + z.h) continue;
+    const x1 = z.x, x2 = z.x + z.w;
+    const next = [];
+    for (let j = 0; j < out.length; j++) {
+      const s = out[j];
+      if (x2 <= s[0] || x1 >= s[1]) { next.push(s); continue; }
+      if (s[0] < x1) next.push([s[0], x1]);
+      if (x2 < s[1]) next.push([x2, s[1]]);
+    }
+    out = next;
+  }
+  return out;
+}
+
+/* How much of a zone actually lands on the panel. Integrated against the real
+   outline rather than taken as w by h, so a zone hanging off an arched head or
+   a notch cannot subtract area the panel never had. */
+function zoneOverlap(poly, z) {
+  const N = 64, dy = z.h / N;
+  let a = 0;
+  for (let i = 0; i < N; i++) {
+    const y = z.y + (i + 0.5) * dy;
+    spans(poly, y).forEach(s => {
+      const lo = Math.max(s[0], z.x), hi = Math.min(s[1], z.x + z.w);
+      if (hi > lo) a += (hi - lo) * dy;
+    });
+  }
+  return a;
+}
+
 function layout() {
-  const panels = S.panels.map(p => ({
-    name: p.name, w: p.w, h: p.h, x: p.x, y: p.y, poly: p.poly, area: polyArea(p.poly)
-  }));
+  const panels = S.panels.map((p, i) => {
+    const zs = zonesFor(i);
+    let area = polyArea(p.poly);
+    zs.forEach(z => { area -= zoneOverlap(p.poly, z); });
+    return {
+      name: p.name, w: p.w, h: p.h, x: p.x, y: p.y, poly: p.poly,
+      zones: zs, area: Math.max(0, area)
+    };
+  });
   const wallW = panels.length ? Math.max.apply(null, panels.map(p => p.x + p.w)) : 1;
   const wallH = panels.length ? Math.max.apply(null, panels.map(p => p.y + p.h)) : 1;
   return { panels: panels, wallW: wallW, wallH: wallH };
@@ -804,7 +913,7 @@ function sliceTable(p, wallH) {
   for (let i = 0; i < NSLICE; i++) {
     const yLocal = (i + 0.5) * dy;
     const t = (p.y + yLocal) / wallH;
-    const cuts = spans(p.poly, yLocal);
+    const cuts = cutZones(spans(p.poly, yLocal), p.zones || [], yLocal);
     iv.push(cuts);
     let L = 0;
     cuts.forEach(s => { L += s[1] - s[0]; });
@@ -850,6 +959,12 @@ function samplePoint(p, T, cdf, total, rnd) {
     if (!cuts[k]) continue;
     const x = cuts[k][0] + pick;
     if (!inside(p.poly, x, y)) continue;
+    /* Load bearing, not belt and braces. The spans are cut per slice and a
+       slice is only cut if its centre falls in the zone, so the band at the
+       top and bottom edge of a zone keeps its full interval and can hand back
+       a point inside the rectangle. The cut sets the expected count, this sets
+       the boundary. */
+    if (p.zones && inZone(p.zones, x, y)) continue;
     if (S.margin > 0 && !edgeClear(p.poly, x, y, S.margin)) continue;
     return [x, y];
   }
@@ -1032,6 +1147,7 @@ function generate() {
           xLocal = cuts[k][0] + pick;
 
           if (!inside(p.poly, xLocal, yLocal)) continue;
+          if (p.zones && inZone(p.zones, xLocal, yLocal)) continue;
           if (S.margin > 0 && !edgeClear(p.poly, xLocal, yLocal, S.margin)) continue;
           valid = true;
         }
@@ -1139,6 +1255,50 @@ function panelPath(p, flip, ox) {
   return d + 'Z';
 }
 
+/* every zone in wall coordinates, in panel order */
+function zoneRects(g) {
+  const out = [];
+  g.panels.forEach((p, i) => {
+    (p.zones || []).forEach(z => {
+      out.push({ name: z.name, panel: p.name, p: i, x: p.x + z.x, y: p.y + z.y, w: z.w, h: z.h });
+    });
+  });
+  return out;
+}
+
+/* Dashed outline and, where there is room for text, the name. Shared by the
+   canvas and the fabrication SVG, where it becomes its own group so it can be
+   deleted like the scale figure. The name goes in a <title> either way, so the
+   file that goes to a machine carries no lettering it might try to cut. */
+function zoneMarkup(g, flip, ox, o) {
+  if (!S.showZones) return '';
+  let s = '';
+  zoneRects(g).forEach(z => {
+    /* A speaker is small against the wall, so a dash scaled to the wall gives
+       a 109mm edge barely one dash and drops the corners into the gaps, which
+       reads as an open ended box rather than a rectangle. Scaled to the
+       shorter side of the zone, capped at what the caller asked for. */
+    const dl = Math.max(4, Math.min(o.dash, Math.min(z.w, z.h) / 6));
+    s += '<rect x="' + (ox + z.x).toFixed(1) + '" y="' + flip(z.y + z.h).toFixed(1) +
+      '" width="' + z.w.toFixed(1) + '" height="' + z.h.toFixed(1) +
+      '" fill="none" stroke="' + o.stroke + '" stroke-width="' + o.sw +
+      '" stroke-dasharray="' + dl.toFixed(1) + ' ' + (dl * 0.7).toFixed(1) + '"' +
+      (o.vec ? ' vector-effect="non-scaling-stroke"' : '') +
+      '><title>' + esc(z.name + ', no fibres') + '</title></rect>';
+    if (o.label) {
+      /* a speaker is a fraction of the size of a panel, so the panel name size
+         runs the label over the box and through its top edge. Fitted to the
+         width of the zone instead, with a floor so it stays legible. */
+      const fit = z.w / (0.62 * Math.max(1, z.name.length));
+      const fs = Math.max(o.label * 0.3, Math.min(o.label, fit));
+      s += '<text x="' + (ox + z.x + z.w / 2).toFixed(1) + '" y="' + (flip(z.y + z.h) - fs * 0.5).toFixed(1) +
+        '" fill="' + o.stroke + '" font-family="IBM Plex Mono, monospace" font-size="' + fs.toFixed(1) +
+        '" text-anchor="middle" opacity="0.85">' + esc(z.name) + '</text>';
+    }
+  });
+  return s;
+}
+
 function renderCanvas() {
   const r = host.getBoundingClientRect();
   const g = stats.g;
@@ -1172,6 +1332,7 @@ function renderCanvas() {
   s += dotMarkup(flip, T, tw);
   s += crystalMarkup(flip, T, tw);
   s += figureSVG(flip, 0, T.figure);
+  s += zoneMarkup(g, flip, 0, { stroke: T.ink, sw: 1, dash: ts * 0.4, vec: true, label: ts * 0.7 });
 
   if (S.showDims) {
     const c = T.ink;
@@ -1395,9 +1556,9 @@ function drawPanelRows() {
   tb.querySelectorAll('input').forEach(inp => {
     inp.addEventListener('input', () => {
       const p = S.panels[+inp.dataset.i], k = inp.dataset.k;
-      if (k === 'name') { p.name = inp.value; drawCrystalRows(); }
-      else if (k === 'w') resize(p, Math.max(1, +inp.value || 1), p.h);
-      else if (k === 'h') resize(p, p.w, Math.max(1, +inp.value || 1));
+      if (k === 'name') { p.name = inp.value; drawCrystalRows(); drawZoneRows(); }
+      else if (k === 'w') { resize(p, Math.max(1, +inp.value || 1), p.h); drawZoneRows(); }
+      else if (k === 'h') { resize(p, p.w, Math.max(1, +inp.value || 1)); drawZoneRows(); }
       else p[k] = +inp.value || 0;
       regen();
     });
@@ -1405,9 +1566,54 @@ function drawPanelRows() {
   tb.querySelectorAll('button[data-del]').forEach(b => {
     b.addEventListener('click', () => {
       if (S.panels.length <= 1) return;
-      S.panels.splice(+b.dataset.del, 1);
-      S.crysPer.splice(+b.dataset.del, 1);
-      drawPanelRows(); drawCrystalRows(); regen(true);
+      const i = +b.dataset.del;
+      S.panels.splice(i, 1);
+      S.crysPer.splice(i, 1);
+      /* zones are held by panel index, so the ones on the panel that has gone
+         go with it and everything above it shuffles down */
+      S.zones = S.zones.filter(z => z.p !== i);
+      S.zones.forEach(z => { if (z.p > i) z.p--; });
+      drawPanelRows(); drawCrystalRows(); drawZoneRows(); regen(true);
+    });
+  });
+}
+
+function drawZoneRows() {
+  const tb = $('zoneRows');
+  tb.innerHTML = '';
+  S.zones.forEach((z, i) => {
+    const opts = S.panels.map((p, pi) =>
+      '<option value="' + pi + '"' + (pi === z.p ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('');
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><select data-zp="' + i + '">' + opts + '</select></td>' +
+      '<td><input class="nm" value="' + esc(z.name) + '" data-zk="name" data-zi="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(z.w) + '" data-zk="w" data-zi="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(z.h) + '" data-zk="h" data-zi="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(z.x) + '" data-zk="x" data-zi="' + i + '"></td>' +
+      '<td><input class="dim" type="number" step="1" value="' + Math.round(z.y) + '" data-zk="y" data-zi="' + i + '"></td>' +
+      '<td class="del"><button title="Remove speaker zone" data-zdel="' + i + '">x</button></td>';
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const z = S.zones[+inp.dataset.zi], k = inp.dataset.zk;
+      if (k === 'name') z.name = inp.value;
+      else if (k === 'w' || k === 'h') z[k] = Math.max(0, +inp.value || 0);
+      else z[k] = +inp.value || 0;
+      regen();
+    });
+  });
+  tb.querySelectorAll('select[data-zp]').forEach(sel => {
+    sel.addEventListener('change', () => {
+      S.zones[+sel.dataset.zp].p = +sel.value;
+      regen();
+    });
+  });
+  tb.querySelectorAll('button[data-zdel]').forEach(b => {
+    b.addEventListener('click', () => {
+      S.zones.splice(+b.dataset.zdel, 1);
+      drawZoneRows(); regen();
     });
   });
 }
@@ -1556,6 +1762,9 @@ function buildSVG() {
   s += '</g>\n';
   const fig = figureSVG(flip, pad, '#cfcfcf');
   if (fig) s += '<g id="Scale-figure">' + fig + '</g>\n';
+  /* not a hole, so it goes in its own group and can be deleted outright */
+  const zm = zoneMarkup(g, flip, pad, { stroke: '#000000', sw: 1, dash: 12, vec: false, label: 0 });
+  if (zm) s += '<g id="Speaker-zones">' + zm + '</g>\n';
   FIBRES.forEach((f, fi) => {
     const list = dots.filter(d => d.f === fi);
     if (!list.length) return;
@@ -1765,6 +1974,23 @@ function buildPDF() {
     c += 'h S\n';
   });
 
+  /* speakers behind the panel face. Dashed, because unlike everything else on
+     this sheet it marks ground that is deliberately left blank rather than
+     anything to be drilled. */
+  const zr = S.showZones ? zoneRects(g) : [];
+  if (zr.length) {
+    c += '0.3 w\n[1.2 0.9] 0 d\n';
+    zr.forEach(z => {
+      c += [ox + z.x * k, oy + z.y * k, z.w * k, z.h * k].map(f2).join(' ') + ' re S\n';
+    });
+    c += '[] 0 d\n';
+    zr.forEach(z => {
+      c += 'BT /F1 ' + (2 * sf).toFixed(1) + ' Tf ' + f2(ox + z.x * k) + ' ' +
+        f2(oy + (z.y + z.h) * k + 1.2) + ' Td (' + pdfEsc(z.name) + ') Tj ET\n';
+    });
+  }
+  c += '0 0 0 RG\n';
+
   FIBRES.forEach((f, fi) => {
     const list = dots.filter(d => d.f === fi);
     if (!list.length) return;
@@ -1801,7 +2027,7 @@ function buildPDF() {
       f2(oy + p.y * k - 5) + ' Td (' + pdfEsc(p.name + '  ' + fmt(p.w) + ' x ' + fmt(p.h)) + ') Tj ET\n';
   });
 
-  const lw = 64 * sf, lh = 39 * sf;
+  const lw = 64 * sf, lh = (39 + (zr.length ? 5.2 : 0)) * sf;
   const lx = PW - mr - 6 - lw, ly = PH - mt - 6 - lh;
   c += '0.25 w\n' + [lx, ly, lw, lh].map(f2).join(' ') + ' re S\n';
   c += 'BT /F1 ' + (2.6 * sf).toFixed(1) + ' Tf ' + f2(lx + 3 * sf) + ' ' + f2(ly + lh - 5 * sf) + ' Td (FIBRE CORE SCHEDULE) Tj ET\n';
@@ -1820,6 +2046,14 @@ function buildPDF() {
     c += '0 0 0 RG\n';
     c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
       pdfEsc('Crystal, size by Creation Gulf    ' + stats.crysTotal + ' nr') + ') Tj ET\n';
+  }
+  if (zr.length) {
+    const yy = ly + lh - (10 + 5 * 5.2) * sf;
+    c += '0.3 w\n[1.2 0.9] 0 d\n';
+    c += [lx + 3 * sf, yy, 4.4 * sf, 2.2 * sf].map(f2).join(' ') + ' re S\n';
+    c += '[] 0 d\n';
+    c += 'BT /F1 ' + (2.4 * sf).toFixed(1) + ' Tf ' + f2(lx + 9 * sf) + ' ' + f2(yy) + ' Td (' +
+      pdfEsc('Speaker zone, no fibres    ' + zr.length + ' nr') + ') Tj ET\n';
   }
 
   const tb = [
@@ -1894,6 +2128,15 @@ function buildPDF() {
   });
 
   const noteX = tableR + 22;
+  /* Printed whether or not the outlines are switched on, so a sheet issued
+     with them hidden still says why those areas of panel are blank. */
+  const zoneNote = S.zones.length ? 'Speaker zones, ' + S.zones.length +
+    ' nr, carry no fibres and no crystals. ' +
+    S.zones.map(z => z.name + ' on ' + ((S.panels[z.p] || {}).name || '?') + ', ' +
+      fmt(z.w) + ' x ' + fmt(z.h) + ' at ' + fmt(z.x) + ', ' + fmt(z.y)).join('. ') +
+    '. Each position is to the bottom left corner of the zone from the bottom left ' +
+    'corner of the panel. The area they cover is excluded from the panel areas ' +
+    'scheduled above.' : null;
   const notes = [
     DISCLAIMER,
     'Dot coordinates are issued separately as a CSV, measured from the bottom left corner of each panel bounding box.',
@@ -1903,11 +2146,12 @@ function buildPDF() {
     'Pattern generated from seed ' + S.seed + '. The same seed always reproduces the same layout.',
     'Minimum spacing factor ' + S.even.toFixed(2) + '. No dot is placed within ' + fmt(S.margin) + ' mm of a panel edge.',
     'Fibre optic lighting system supplied by Creation Gulf. Setting out by Archie A. Apa.',
+  ].concat(zoneNote ? [zoneNote] : []).concat([
     'Drill sizes to suit the fibre core plus tolerance. Confirm with Creation Gulf before drilling.',
     'Crystals, ' + stats.crysTotal + ' nr, are shown as open rings marking position only. The ring is ' +
     'an illustration and is not a stated size or type. Confirm the crystal, its fixing and how it is lit ' +
     'with the supplier before setting out. They are scattered at random, ' + crysBiasWords() + '.'
-  ];
+  ]);
   c2 += 'BT /F1 2.8 Tf ' + f2(noteX) + ' ' + f2(top) + ' Td (NOTES) Tj ET\n';
   c2 += '0.25 w\n' + f2(noteX) + ' ' + f2(top - 2.5) + ' m ' + f2(PW - mr - 4) + ' ' + f2(top - 2.5) + ' l S\n';
   let ny = top - 8;
@@ -1994,9 +2238,15 @@ function panelSig(list) {
   return JSON.stringify(list.map(p => [p.name, Math.round(p.x), Math.round(p.y), Math.round(p.w), Math.round(p.h)]));
 }
 
+function zoneSig(list) {
+  return JSON.stringify(list.map(z =>
+    [z.p, z.name, Math.round(z.x), Math.round(z.y), Math.round(z.w), Math.round(z.h)]));
+}
+
 function encodeState() {
   const o = Object.assign({}, S, { dias: FIBRES.map(f => f.d), cols: FIBRES.map(f => f.color) });
   if (panelSig(S.panels) === panelSig(DRAWING_PANELS)) delete o.panels;
+  if (zoneSig(S.zones) === zoneSig(DRAWING_ZONES)) delete o.zones;
   const raw = btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   return raw.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
@@ -2006,6 +2256,7 @@ function applyState(code) {
   const o = JSON.parse(decodeURIComponent(escape(atob(b64))));
   Object.keys(o).forEach(k => { if (k in S) S[k] = o[k]; });
   if (!o.panels) S.panels = clonePanels(DRAWING_PANELS);
+  if (!o.zones) S.zones = cloneZones(DRAWING_ZONES);
   if (Array.isArray(o.dias)) o.dias.forEach((d, i) => { if (FIBRES[i]) FIBRES[i].d = d; });
   if (Array.isArray(o.cols)) o.cols.forEach((c, i) => { if (FIBRES[i]) FIBRES[i].color = c; });
 }
@@ -2113,6 +2364,7 @@ function syncInputs() {
   $('twSpeed').value = S.twSpeed; $('twSpeedVal').textContent = Number(S.twSpeed).toFixed(2) + 'x';
   $('twDepth').value = S.twDepth; $('twDepthVal').textContent = Number(S.twDepth).toFixed(2);
   $('showDims').checked = S.showDims;
+  $('showZones').checked = S.showZones;
   $('showFigure').checked = S.showFigure;
   $('figH').value = S.figH; $('figX').value = S.figX; $('figY').value = S.figY;
   $('showSizes').checked = S.showSizes;
@@ -2125,6 +2377,7 @@ function init() {
   $('cgLogo').innerHTML = cgLogoSVG('#ffffff', 26);
   $('disclaimer').textContent = DISCLAIMER;
   drawPanelRows();
+  drawZoneRows();
   drawFibreRows();
   drawCrystalRows();
   bindCurve();
@@ -2178,6 +2431,8 @@ function init() {
     S.twDepth = +e.target.value; $('twDepthVal').textContent = S.twDepth.toFixed(2); renderCanvas();
   });
   $('showDims').addEventListener('change', e => { S.showDims = e.target.checked; renderCanvas(); });
+  /* the outline only. The dots are already gone, and stay gone. */
+  $('showZones').addEventListener('change', e => { S.showZones = e.target.checked; renderCanvas(); });
   $('showFigure').addEventListener('change', e => { S.showFigure = e.target.checked; renderCanvas(); });
   ['figH', 'figX', 'figY'].forEach(k => {
     $(k).addEventListener('input', e => { S[k] = +e.target.value || 0; renderCanvas(); });
@@ -2197,11 +2452,33 @@ function init() {
     const g = layout();
     S.panels.push({ name: 'P' + (S.panels.length + 1), x: g.wallW + 200, y: 0, w: 1200, h: 2700, poly: rect(1200, 2700) });
     S.crysPer.push(S.crysAll);
-    drawPanelRows(); drawCrystalRows(); regen(true);
+    drawPanelRows(); drawCrystalRows(); drawZoneRows(); regen(true);
   });
   $('resetPanels').addEventListener('click', () => {
     S.panels = clonePanels(DRAWING_PANELS);
-    drawPanelRows(); drawCrystalRows(); regen(true);
+    S.zones = cloneZones(DRAWING_ZONES);
+    drawPanelRows(); drawCrystalRows(); drawZoneRows(); regen(true);
+  });
+
+  /* lands centred on the first panel and clamped inside its bounding box, so a
+     new zone always appears somewhere the eye can find it */
+  $('addZone').addEventListener('click', () => {
+    const p = S.panels[0];
+    if (!p) return;
+    const w = Math.min(300, p.w), h = Math.min(150, p.h);
+    let n = S.zones.length + 1;
+    const taken = S.zones.map(z => z.name);
+    while (taken.indexOf('Speaker ' + n) >= 0) n++;
+    S.zones.push({
+      p: 0, name: 'Speaker ' + n, w: w, h: h,
+      x: Math.round(clamp((p.w - w) / 2, 0, p.w - w)),
+      y: Math.round(clamp((p.h - h) / 2, 0, p.h - h))
+    });
+    drawZoneRows(); regen();
+  });
+  $('resetZones').addEventListener('click', () => {
+    S.zones = cloneZones(DRAWING_ZONES);
+    drawZoneRows(); regen();
   });
 
   $('normalize').addEventListener('click', () => {
@@ -2234,7 +2511,7 @@ function init() {
         Object.keys(o).forEach(k => { if (k in S) S[k] = o[k]; });
         if (Array.isArray(o.dias)) o.dias.forEach((d, i) => { if (FIBRES[i]) FIBRES[i].d = d; });
         if (Array.isArray(o.cols)) o.cols.forEach((c, i) => { if (FIBRES[i]) FIBRES[i].color = c; });
-        syncInputs(); drawPanelRows(); drawFibreRows(); drawCrystalRows(); drawCurve(); regen(true);
+        syncInputs(); drawPanelRows(); drawZoneRows(); drawFibreRows(); drawCrystalRows(); drawCurve(); regen(true);
       } catch (err) { alert('That file could not be read as a saved setup.'); }
     };
     r.readAsText(f);
@@ -2278,7 +2555,7 @@ function init() {
 
   new ResizeObserver(() => { if (stats) renderCanvas(); }).observe(host);
 
-  if (readHash()) { drawPanelRows(); drawFibreRows(); drawCrystalRows(); }
+  if (readHash()) { drawPanelRows(); drawZoneRows(); drawFibreRows(); drawCrystalRows(); }
   syncInputs();
   setMode(MODES.indexOf(S.mode) >= 0 ? S.mode : 'night');
   drawCurve();

@@ -21,7 +21,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const widths = ev('S.panels.map(p=>Math.round(p.w)).join()');
   ok('widths match the dimensioned drawing', widths === '898,900,1162,2013,1065,2034', widths);
   ok('six panels', ev('S.panels.length') === 6);
-  ok('total panel area 76.01 m2', near(ev('stats.grossArea'), 76.01, 0.02), ev('stats.grossArea').toFixed(2));
+  /* 76.01 traced, less the speaker zones, which come out of the usable area
+     rather than merely displacing the dots they cover. The traced figure is
+     asserted on its own in the speaker zone group below. */
+  ok('total panel area 75.66 m2, net of the speaker zones',
+    near(ev('stats.grossArea'), 75.66, 0.02), ev('stats.grossArea').toFixed(2));
   ok('arrangement extents', Math.round(ev('stats.g.wallW')) === 12008 && Math.round(ev('stats.g.wallH')) === 10835);
   ok('P1 keeps its arched head', ev('S.panels[0].poly.length') > 20, ev('S.panels[0].poly.length') + ' vertices');
 
@@ -53,8 +57,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const crysSig = () => crypto.createHash('sha256')
     .update(ev('crystals.map(function(c){return c.x.toFixed(2)+","+c.y.toFixed(2)}).join(";")'))
     .digest('hex').slice(0, 16);
+  /* Checked with the speaker zones cleared. Those came later and legitimately
+     move the crystals on the four panels that carry one, so the baseline only
+     means anything against the geometry it was taken from. That it comes back
+     bit for bit when they are cleared is itself the proof that the zones are
+     the only thing that moved. */
+  ev('S.zones = []; generate()');
   ok('bias 0 reproduces the pre-change scatter exactly',
     ev('S.crysBias') === 0 && crysSig() === 'deefc09ddf0c9add', crysSig());
+  ev('S.zones = cloneZones(DRAWING_ZONES); generate()');
 
   /* thirds of the whole arrangement, not of each panel, because the gradient
      is referenced to overall height so the six panels read as one sky */
@@ -248,7 +259,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const pa = mark();
   ok('no animation flash across the toggle', near(advance(pb, pa), pa.t - pb.t, 0.05),
     'advanced ' + advance(pb, pa).toFixed(3) + 's over ' + (pa.t - pb.t).toFixed(3) + 's');
-  ok('fibre pattern untouched by the toggle', ev('stats.total') === 2278);
+  ok('fibre pattern untouched by the toggle', ev('stats.total') === 2268);
 
   /* ---------------------------------------------------------------- */
   group('themes');
@@ -280,6 +291,125 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok('the share link fallback textarea cannot scroll the page either',
     /ta\.style\.top\s*=/.test(ev('String(fallbackCopy)')) &&
     /ta\.style\.left\s*=/.test(ev('String(fallbackCopy)')));
+
+  /* ---------------------------------------------------------------- */
+  group('speaker zones');
+
+  ok('four zones, on P1, P3, P5 and P6',
+    ev('S.zones.length') === 4 &&
+    ev('S.zones.map(function(z){return S.panels[z.p].name}).join()') === 'P1,P3,P5,P6');
+  ok('the issued sizes and positions',
+    ev('S.zones.map(function(z){return [z.w,z.h,z.x,z.y].join("x")}).join(";")') ===
+    '346x109x262x2695;346x109x398x2458;286x109x400x2642;349x723x815x6324');
+
+  /* a zone hanging off an arched head or a notch would subtract area the panel
+     never had, so every corner has to land on the outline it belongs to */
+  ok('every zone lies inside its own panel', ev(`(function(){
+    return S.zones.every(function(z){
+      var p = S.panels[z.p];
+      return [[z.x,z.y],[z.x+z.w,z.y],[z.x,z.y+z.h],[z.x+z.w,z.y+z.h]]
+        .every(function(c){ return inside(p.poly, c[0], c[1]); });
+    });
+  })()`));
+
+  /* the point of the whole feature. Swept over seeds because a single seed
+     proves nothing about a rejection test. */
+  const zoneHits = ev(`(function(){
+    var n = 0;
+    for (var s = 0; s < 25; s++) {
+      S.seed = 300 + s * 13; generate();
+      dots.concat(crystals).forEach(function(d){
+        if (inZone(zonesFor(d.p), d.px, d.py)) n++;
+      });
+    }
+    S.seed = 4821; generate();
+    return n;
+  })()`);
+  ok('no fibre and no crystal lands in a zone, over 25 seeds', zoneHits === 0,
+    zoneHits + ' hits');
+
+  /* the slice cut quantises to the 320 slice grid, so the area it takes off is
+     within a slice height of the true rectangle rather than exactly it */
+  const netArea = ev('stats.grossArea');
+  ev('S.zones = []; generate()');
+  ok('clearing the zones restores the traced 76.01 m2',
+    near(ev('stats.grossArea'), 76.01, 0.02), ev('stats.grossArea').toFixed(2));
+  ok('and restores every dot the zones removed', ev('stats.total') === 2278);
+  ok('the zones take off the area they cover, and no more',
+    near(ev('stats.grossArea') - netArea, 0.359, 0.01),
+    ((ev('stats.grossArea') - netArea) * 1e6).toFixed(0) + ' mm2 of 358929');
+  ev('S.zones = cloneZones(DRAWING_ZONES); generate()');
+
+  /* A zone is cut into its own panel's slice table, so what a panel is worth
+     depends only on its own geometry. Positions are another matter: the fibres
+     run off one shared stream, so changing how many P1 takes shifts every dot
+     after it. That is the documented behaviour of the main stream, not a leak
+     between zones. */
+  const p6Count = () => ev('stats.perPanel[5].reduce(function(a,b){return a+b},0)');
+  const p6Before = p6Count();
+  ev('S.zones[0].w = 600; generate()');
+  ok('widening a zone on P1 does not change what P6 is worth', p6Count() === p6Before,
+    p6Before + ' -> ' + p6Count());
+  ev('S.zones = cloneZones(DRAWING_ZONES); generate()');
+
+  const zoneRectsIn = s => (s.match(/<rect[^>]*stroke-dasharray/g) || []).length;
+  ok('drawn on the canvas', zoneRectsIn(doc.getElementById('canvas').innerHTML) === 4);
+
+  const zsvg = ev('buildSVG()');
+  ok('the fabrication SVG puts them in their own deletable group',
+    zsvg.includes('id="Speaker-zones"') && zoneRectsIn(zsvg) === 4);
+  ok('and draws no lettering a machine might try to cut',
+    !zsvg.slice(zsvg.indexOf('id="Speaker-zones"')).split('</g>')[0].includes('<text'));
+  ok('they stay out of the CSV, which is one row per hole',
+    !ev('buildCSV()').toLowerCase().includes('speaker'));
+
+  const zpdf = () => ev('buildPDF()').arrayBuffer().then(b => Buffer.from(b).toString('latin1'));
+  const pdfOn = await zpdf();
+  ok('both PDF drawing sheets carry them', (pdfOn.match(/\[1\.2 0\.9\] 0 d/g) || []).length >= 2);
+  ok('the PDF legend explains the dashed rectangle', pdfOn.includes('Speaker zone, no fibres'));
+
+  $('showZones').checked = false; fire('showZones', 'change'); await settle();
+  const pdfOff = await zpdf();
+  ok('the toggle clears them from the canvas',
+    zoneRectsIn(doc.getElementById('canvas').innerHTML) === 0);
+  ok('and from the SVG and the PDF',
+    !ev('buildSVG()').includes('id="Speaker-zones"') && !pdfOff.includes('Speaker zone, no fibres'));
+  /* hiding the outline must not put the dots back, or a display setting has
+     quietly changed the setting out */
+  ok('but not from the layout', ev('stats.total') === 2268 &&
+    near(ev('stats.grossArea'), 75.66, 0.02));
+  /* and the sheet still has to say why those areas are blank. Read through the
+     text operators rather than the raw stream: the notes are wrapped at 64
+     characters, so any sentence worth asserting straddles a line. */
+  const pdfText = s => (s.match(/\(([^()]*)\) Tj/g) || [])
+    .map(t => t.slice(1, -4)).join(' ').replace(/\s+/g, ' ');
+  ok('the note survives the toggle, so a hidden zone is still declared',
+    pdfText(pdfOff).includes('Speaker zones, 4 nr') &&
+    pdfText(pdfOff).includes('Speaker 4 on P6, 349 x 723 at 815, 6324'));
+
+  $('showZones').checked = true; fire('showZones', 'change'); await settle();
+  ok('and come back', zoneRectsIn(doc.getElementById('canvas').innerHTML) === 4);
+
+  const zonesBefore = ev('JSON.stringify(S.zones)');
+  ev('S.zones[1].name = "Sub bass"; S.zones[1].x = 500');
+  ok('a share link carries an edited zone', (() => {
+    const blob = ev('encodeState()');
+    ev('S.zones = cloneZones(DRAWING_ZONES)');
+    ev('applyState("' + blob + '")');
+    return ev('S.zones[1].name') === 'Sub bass' && ev('S.zones[1].x') === 500;
+  })());
+  ev('S.zones = ' + zonesBefore + '; generate()');
+  ok('and the default set stays out of the blob, so links stay short',
+    !ev('decodeURIComponent(escape(atob(encodeState().replace(/-/g,"+").replace(/_/g,"/"))))')
+      .includes('"zones"'));
+  /* a link made before the feature existed has to land on the real wall, not
+     on a wall with four speakers drilled through it */
+  ok('a link made before the zones existed still gets them', (() => {
+    ev('applyState(btoa(JSON.stringify({seed:4821})))');
+    return ev('S.zones.length') === 4;
+  })());
+  ev('S.zones = cloneZones(DRAWING_ZONES); generate()');
+  await settle();
 
   /* ---------------------------------------------------------------- */
   group('figure for scale');
