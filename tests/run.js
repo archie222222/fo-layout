@@ -602,6 +602,62 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok('a broken link falls back to defaults', h3.ev('S.panels.length') === 6 && h3.ev('stats.total') > 0);
 
   /* ---------------------------------------------------------------- */
+  /* Retired 14 August 2026. The page stays up so issued links still open on
+     their configuration, but nothing can be changed and no document comes off
+     it. The generators are deliberately left intact, so the lock is in the DOM
+     and these checks are on the DOM. */
+  group('retirement');
+  const DATE = '14 August 2026', MAIL = 'contact@archieapa.com';
+  const bar = doc.getElementById('retiredBar');
+  ok('banner states the date and the address',
+    bar.textContent.includes(DATE) && bar.textContent.includes(MAIL));
+  ok('the address is a mailto, on the banner and in the sidebar',
+    qsa('a[href="mailto:' + MAIL + '"]').length >= 2);
+  /* the banner is hidden while presenting, so the sidebar has to carry it too */
+  ok('the note survives in the sidebar', (() => {
+    const t = doc.getElementById('retiredNote').textContent;
+    return t.includes(DATE) && t.includes(MAIL) && /retired/i.test(t);
+  })());
+  ok('banner hides in presentation mode',
+    /body\.present #retiredBar\{display:none\}/.test(doc.querySelector('style').textContent));
+
+  ok('everything that changes the setting out is disabled', (() => {
+    const ids = ['margin', 'addPanel', 'resetPanels', 'addZone', 'resetZones',
+      'dTop', 'dMid', 'dBot', 'curveMode', 'target', 'normalize', 'even', 'bias',
+      'crystals', 'crysAll', 'crysBias', 'seed', 'reseed', 'title', 'sheet', 'trueScale'];
+    const live = ids.filter(id => !$(id).disabled);
+    return live.length === 0 || (console.log('        live: ' + live.join(',')), false);
+  })());
+  ok('the panel, zone, fibre and crystal rows are disabled', (() => {
+    const rows = ['panelRows', 'zoneRows', 'fibRows', 'crysRows'];
+    return rows.every(id => {
+      const els = [...doc.getElementById(id).querySelectorAll('input,select,button')];
+      return els.length > 0 && els.every(e => e.disabled);
+    });
+  })());
+  ok('no document can be issued and no setup moved',
+    ['expPdf', 'expSvg', 'expCsv', 'expPreview', 'saveCfg', 'loadCfg', 'cfgFile']
+      .every(id => $(id).disabled));
+  /* the curve is dragged through its own pointer handlers, so disabled does
+     not reach it and it has to be blocked in CSS */
+  ok('the density curve cannot be dragged',
+    doc.body.classList.contains('retired') &&
+    /body\.retired #curve\{pointer-events:none\}/.test(doc.querySelector('style').textContent));
+
+  /* a link has to arrive readable, so anything that only changes how the
+     layout draws stays live */
+  ok('viewing the layout still works', (() => {
+    const ids = ['modeNight', 'modeDay', 'showSizes', 'showZones', 'showDims', 'showFigure',
+      'dotScale', 'glow', 'starColor', 'glowColor', 'crysDia', 'crysColor',
+      'twinkle', 'twSpeed', 'twDepth', 'figH', 'figX', 'figY',
+      'present', 'fit', 'zoomIn', 'zoomOut', 'shareLink'];
+    const dead = ids.filter(id => $(id).disabled);
+    return dead.length === 0 || (console.log('        dead: ' + dead.join(',')), false);
+  })());
+  ok('a shared link still lands on its configuration, and lands locked',
+    h2.ev('stats.total') > 0 && h2.$('expPdf').disabled && !h2.$('shareLink').disabled);
+
+  /* ---------------------------------------------------------------- */
   group('console');
   ok('no errors thrown during the run', h.errors.length === 0, h.errors.join(' | '));
 

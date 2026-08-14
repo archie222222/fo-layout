@@ -156,6 +156,34 @@ input[type=range]:hover::-moz-range-thumb{background:var(--accent)}
   border-left:2px solid var(--warn);padding:1px 0 1px 9px;margin-bottom:11px!important;
   color:var(--text-dim)!important;
 }
+.retired{
+  border-left:2px solid var(--warn);padding:1px 0 1px 9px;margin-bottom:11px!important;
+  color:var(--text-dim)!important;
+}
+.retired b{color:var(--warn)}
+.retired a{color:var(--warn);text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- retirement banner ---------- */
+#retiredBar{
+  flex:0 0 auto;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;
+  padding:8px 16px;background:#2a1f15;border-bottom:1px solid #4a3520;
+  color:#e8cfae;font-size:12px;line-height:1.45;
+}
+#retiredBar b{font-family:var(--mono);font-weight:500;color:var(--warn);letter-spacing:.02em}
+#retiredBar span{color:#c2a884}
+#retiredBar a{color:#f0d9b8;text-decoration:underline;text-underline-offset:2px}
+#retiredBar a:hover{color:#fff}
+body.present #retiredBar{display:none}
+
+/* every control that used to change the setting out is disabled, so it has to
+   read as switched off on purpose rather than broken */
+aside [disabled],.seedbox [disabled]{opacity:.45;cursor:not-allowed}
+aside [disabled]:hover{color:var(--text-dim);border-color:var(--line);background:var(--surface-2)}
+.btn[disabled]:hover{background:var(--surface-2)}
+/* the density curve is dragged through its own pointer handlers, not a form
+   control, so disabled does not reach it */
+body.retired .curvewrap{opacity:.55}
+body.retired #curve{pointer-events:none}
 
 /* panel table */
 table.panels{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
@@ -319,6 +347,8 @@ body.present header{display:none}
   </div>
 </header>
 
+<div id="retiredBar"></div>
+
 <main>
 <aside>
 
@@ -471,11 +501,12 @@ body.present header{display:none}
       <button class="btn" id="loadCfg">Load setup</button>
     </div>
     <input type="file" id="cfgFile" accept=".json" style="display:none">
-    <p class="hint">CSV gives per panel coordinates measured from the bottom left corner of each panel, ready for setting out or CNC. The preview SVG carries the night colours and the twinkle animation, so it plays in any browser.</p>
-    <p class="hint">The link carries every setting including the seed, so whoever opens it lands on exactly what you are looking at, rendered at their own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> to open it with the controls hidden.</p>
+    <p class="hint">Documents are no longer issued from this page. The PDF, SVG, CSV and preview are switched off, as is saving and loading a setup. For a set of drawings against this or any other configuration, write to <a href="mailto:contact@archieapa.com" style="color:var(--text-dim)">contact@archieapa.com</a>.</p>
+    <p class="hint">The link still works and still carries every setting including the seed, so whoever opens it lands on exactly what you are looking at, rendered at their own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> to open it with the controls hidden.</p>
   </div>
 
   <div class="grp credit">
+    <p class="retired" id="retiredNote"></p>
     <p class="disclaimer" id="disclaimer"></p>
     <p>Fibre optic lighting system by <b>Creation Gulf</b></p>
     <p>Setting out tool by <b>Archie A. Apa</b></p>
@@ -567,6 +598,16 @@ const FIG = {
 const DISCLAIMER = 'This layout is produced by a setting out tool and is issued for ' +
   'illustrative purposes only. All quantities, positions and details are to be verified ' +
   'and confirmed by Creation Gulf before manufacture, procurement or installation.';
+
+/* Retirement. The page stays up so that every link already issued still opens
+   on the configuration it carries, but nothing can be changed and no document
+   comes off it. One wording, shared by the banner and the sidebar. */
+const RETIRED_DATE = '14 August 2026';
+const CONTACT = 'contact@archieapa.com';
+const RETIRED_NOTE = 'This tool was retired on ' + RETIRED_DATE + '. Links already ' +
+  'issued still open on the configuration they carry and can still be viewed, shared ' +
+  'and presented. Editing, exporting and saving a setup are switched off. For drawings, ' +
+  'a schedule or anything further, write to ' + CONTACT + '.';
 
 /* Creation Gulf identity, traced from images/CG Black.svg. Embedded rather than
    linked so index.html stays a single self contained file. Three gradient marks
@@ -1576,6 +1617,7 @@ function drawPanelRows() {
       drawPanelRows(); drawCrystalRows(); drawZoneRows(); regen(true);
     });
   });
+  lockRows();
 }
 
 function drawZoneRows() {
@@ -1616,6 +1658,7 @@ function drawZoneRows() {
       drawZoneRows(); regen();
     });
   });
+  lockRows();
 }
 
 function drawFibreRows() {
@@ -1647,6 +1690,7 @@ function drawFibreRows() {
       renderCanvas(); updateReadouts();
     });
   });
+  lockRows();
 }
 
 function drawCrystalRows() {
@@ -1670,6 +1714,7 @@ function drawCrystalRows() {
       regen();
     });
   });
+  lockRows();
 }
 
 function st(k, v) { return '<div class="st"><em>' + k + '</em><b>' + v + '</b></div>'; }
@@ -2371,6 +2416,60 @@ function syncInputs() {
   $('trueScale').checked = S.trueScale;
 }
 
+/* ---------- retirement ---------- */
+
+/* Controls are disabled in the DOM rather than unwired, and no generator or
+   exporter is touched. A link still decodes, still generates the same pattern
+   and still renders and reports it; it simply cannot be taken any further.
+   Anything that only changes how the layout is drawn on screen stays live, so
+   a view arrives readable. */
+const FROZEN = [
+  'margin', 'addPanel', 'resetPanels',                    /* wall build up */
+  'addZone', 'resetZones',                                /* speaker zones */
+  'dTop', 'dMid', 'dBot', 'curveMode', 'target', 'normalize',  /* gradient */
+  'even', 'bias',                                         /* scatter, fibre mix */
+  'crystals', 'crysAll', 'crysBias',                      /* how many and where */
+  'seed', 'reseed',
+  'title', 'sheet', 'trueScale',                          /* output */
+  'expPdf', 'expSvg', 'expCsv', 'expPreview', 'saveCfg', 'loadCfg', 'cfgFile'
+];
+
+/* The rows are rebuilt at run time, so a one off sweep would be undone by
+   anything that redraws them. Every draw*Rows call ends by locking its own
+   container instead. */
+const FROZEN_ROWS = ['panelRows', 'zoneRows', 'fibRows', 'crysRows'];
+
+function off(el) {
+  if (!el) return;
+  el.disabled = true;
+  el.title = 'Retired ' + RETIRED_DATE;
+}
+
+function lockRows() {
+  FROZEN_ROWS.forEach(id => {
+    const host = $(id);
+    if (host) [].forEach.call(host.querySelectorAll('input,select,button'), off);
+  });
+}
+
+function mailto(text) {
+  return text.replace(CONTACT, '<a href="mailto:' + CONTACT + '">' + CONTACT + '</a>');
+}
+
+function lock() {
+  document.body.classList.add('retired');
+
+  $('retiredBar').innerHTML =
+    '<b>Retired ' + RETIRED_DATE + '</b>' +
+    '<span>Shared links still open on the configuration they carry, and can still be ' +
+    'viewed, shared and presented. Editing, exporting and saving a setup are switched ' +
+    'off.</span>' + mailto(CONTACT);
+  $('retiredNote').innerHTML = mailto(RETIRED_NOTE);
+
+  FROZEN.forEach(id => off($(id)));
+  lockRows();
+}
+
 function init() {
   /* header sits on a dark surface whatever the canvas theme, so the wordmark
      is always the white variant */
@@ -2563,6 +2662,9 @@ function init() {
   fitView();
   renderCanvas();
   updateReadouts();
+
+  /* last, so it catches the rows readHash may have rebuilt */
+  lock();
 }
 
 init();
