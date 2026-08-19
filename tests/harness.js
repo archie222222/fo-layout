@@ -4,6 +4,11 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 
 const FILE = path.join(__dirname, '..', 'index.html');
 
+/* The one switch that separates the two builds: main ships RETIRED = true and
+   the working branch ships false. boot({mode}) forces it, so a single suite
+   asserts both builds from either branch and the two cannot drift. */
+const SWITCH = /const RETIRED = (?:true|false);/;
+
 /* Boots index.html in jsdom with the browser bits the app touches but jsdom
    does not implement. Returns handles plus ev(), which reaches into the
    script's top level scope. Top level let/const do not land on window, so
@@ -15,7 +20,13 @@ function boot(opts) {
   vc.on('jsdomError', e => errors.push('jsdomError: ' + e.message));
   vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
 
-  const dom = new JSDOM(fs.readFileSync(FILE, 'utf8'), {
+  let src = fs.readFileSync(FILE, 'utf8');
+  if (opts.mode) {
+    if (!SWITCH.test(src)) throw new Error('the RETIRED switch has moved or gone');
+    src = src.replace(SWITCH, 'const RETIRED = ' + (opts.mode === 'live' ? 'false' : 'true') + ';');
+  }
+
+  const dom = new JSDOM(src, {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
     virtualConsole: vc,

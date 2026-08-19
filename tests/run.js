@@ -12,6 +12,19 @@ function ok(label, cond, detail) {
 }
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
+/* Mirrors of FROZEN and FROZEN_ROWS in index.html, plus the viewing set the
+   lock deliberately leaves alone. Kept here so the retired and the working
+   build are asserted against exactly the same lists. */
+const FROZEN_IDS = ['margin', 'addPanel', 'resetPanels', 'addZone', 'resetZones',
+  'dTop', 'dMid', 'dBot', 'curveMode', 'target', 'normalize', 'even', 'bias',
+  'crystals', 'crysAll', 'crysBias', 'seed', 'reseed', 'title', 'sheet', 'trueScale'];
+const EXPORT_IDS = ['expPdf', 'expSvg', 'expCsv', 'expPreview', 'saveCfg', 'loadCfg', 'cfgFile'];
+const ROW_IDS = ['panelRows', 'zoneRows', 'fibRows', 'crysRows'];
+const VIEWING_IDS = ['modeNight', 'modeDay', 'showSizes', 'showZones', 'showDims', 'showFigure',
+  'dotScale', 'glow', 'starColor', 'glowColor', 'crysDia', 'crysColor',
+  'twinkle', 'twSpeed', 'twDepth', 'figH', 'figX', 'figY',
+  'present', 'fit', 'zoomIn', 'zoomOut', 'shareLink'];
+
 (async () => {
   const h = await ready(boot());
   const { ev, doc, $, qsa, settle, fire } = h;
@@ -605,57 +618,110 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   /* Retired 14 August 2026. The page stays up so issued links still open on
      their configuration, but nothing can be changed and no document comes off
      it. The generators are deliberately left intact, so the lock is in the DOM
-     and these checks are on the DOM. */
+     and these checks are on the DOM.
+
+     Both builds are asserted here, each booting with the RETIRED switch forced
+     rather than taken from the file, so this suite is identical on main and on
+     the working branch and neither can drift unnoticed. */
   group('retirement');
+  const hr = await ready(boot({ mode: 'retired' }));
+  const hr2 = await ready(boot({
+    mode: 'retired', url: 'https://local.test/index.html#' + code + '&present' }));
   const DATE = '14 August 2026', MAIL = 'contact@archieapa.com';
-  const bar = doc.getElementById('retiredBar');
+  const bar = hr.doc.getElementById('retiredBar');
   ok('banner states the date and the address',
     bar.textContent.includes(DATE) && bar.textContent.includes(MAIL));
   ok('the address is a mailto, on the banner and in the sidebar',
-    qsa('a[href="mailto:' + MAIL + '"]').length >= 2);
+    hr.qsa('a[href="mailto:' + MAIL + '"]').length >= 2);
   /* the banner is hidden while presenting, so the sidebar has to carry it too */
   ok('the note survives in the sidebar', (() => {
-    const t = doc.getElementById('retiredNote').textContent;
+    const t = hr.doc.getElementById('retiredNote').textContent;
     return t.includes(DATE) && t.includes(MAIL) && /retired/i.test(t);
   })());
   ok('banner hides in presentation mode',
-    /body\.present #retiredBar\{display:none\}/.test(doc.querySelector('style').textContent));
+    /body\.present #retiredBar\{display:none\}/.test(hr.doc.querySelector('style').textContent));
+  ok('the sidebar says documents are no longer issued',
+    /no longer issued/.test(hr.$('exportNote').textContent));
 
   ok('everything that changes the setting out is disabled', (() => {
-    const ids = ['margin', 'addPanel', 'resetPanels', 'addZone', 'resetZones',
-      'dTop', 'dMid', 'dBot', 'curveMode', 'target', 'normalize', 'even', 'bias',
-      'crystals', 'crysAll', 'crysBias', 'seed', 'reseed', 'title', 'sheet', 'trueScale'];
-    const live = ids.filter(id => !$(id).disabled);
+    const live = FROZEN_IDS.filter(id => !hr.$(id).disabled);
     return live.length === 0 || (console.log('        live: ' + live.join(',')), false);
   })());
-  ok('the panel, zone, fibre and crystal rows are disabled', (() => {
-    const rows = ['panelRows', 'zoneRows', 'fibRows', 'crysRows'];
-    return rows.every(id => {
-      const els = [...doc.getElementById(id).querySelectorAll('input,select,button')];
+  ok('the panel, zone, fibre and crystal rows are disabled',
+    ROW_IDS.every(id => {
+      const els = [...hr.doc.getElementById(id).querySelectorAll('input,select,button')];
       return els.length > 0 && els.every(e => e.disabled);
-    });
-  })());
+    }));
   ok('no document can be issued and no setup moved',
-    ['expPdf', 'expSvg', 'expCsv', 'expPreview', 'saveCfg', 'loadCfg', 'cfgFile']
-      .every(id => $(id).disabled));
+    EXPORT_IDS.every(id => hr.$(id).disabled));
+  /* disabled has to actually stop the thing, not merely grey it: click the
+     button the way a user would and assert nothing comes off the page */
+  ok('clicking a dead export issues no file', (() => {
+    hr.win.__downloads = [];
+    hr.$('expCsv').click();
+    return hr.win.__downloads.length === 0;
+  })());
   /* the curve is dragged through its own pointer handlers, so disabled does
      not reach it and it has to be blocked in CSS */
   ok('the density curve cannot be dragged',
-    doc.body.classList.contains('retired') &&
-    /body\.retired #curve\{pointer-events:none\}/.test(doc.querySelector('style').textContent));
+    hr.doc.body.classList.contains('retired') &&
+    /body\.retired #curve\{pointer-events:none\}/.test(hr.doc.querySelector('style').textContent));
 
   /* a link has to arrive readable, so anything that only changes how the
      layout draws stays live */
   ok('viewing the layout still works', (() => {
-    const ids = ['modeNight', 'modeDay', 'showSizes', 'showZones', 'showDims', 'showFigure',
-      'dotScale', 'glow', 'starColor', 'glowColor', 'crysDia', 'crysColor',
-      'twinkle', 'twSpeed', 'twDepth', 'figH', 'figX', 'figY',
-      'present', 'fit', 'zoomIn', 'zoomOut', 'shareLink'];
-    const dead = ids.filter(id => $(id).disabled);
+    const dead = VIEWING_IDS.filter(id => hr.$(id).disabled);
     return dead.length === 0 || (console.log('        dead: ' + dead.join(',')), false);
   })());
   ok('a shared link still lands on its configuration, and lands locked',
-    h2.ev('stats.total') > 0 && h2.$('expPdf').disabled && !h2.$('shareLink').disabled);
+    hr2.ev('stats.total') > 0 && hr2.$('expPdf').disabled && !hr2.$('shareLink').disabled);
+
+  /* ---------------------------------------------------------------- */
+  /* The working branch is this same file with the RETIRED switch set to false.
+     It exists so the page can be put back into service by repointing Pages at
+     it, without moving the URL every issued link already carries. */
+  group('working build');
+  const hl = await ready(boot({ mode: 'live' }));
+  ok('nothing is marked retired', !hl.doc.body.classList.contains('retired'));
+  /* lock() is what fills the banner and the note, so an unlocked build would
+     otherwise leave both sitting there as empty furniture */
+  ok('the banner and the sidebar note are hidden, not left empty',
+    /body:not\(\.retired\) #retiredBar,body:not\(\.retired\) #retiredNote\{display:none\}/
+      .test(hl.doc.querySelector('style').textContent) &&
+    hl.$('retiredBar').textContent === '' && hl.$('retiredNote').textContent === '');
+  ok('everything that changes the setting out is live', (() => {
+    const dead = FROZEN_IDS.filter(id => hl.$(id).disabled);
+    return dead.length === 0 || (console.log('        dead: ' + dead.join(',')), false);
+  })());
+  ok('the panel, zone, fibre and crystal rows are live',
+    ROW_IDS.every(id => {
+      const els = [...hl.doc.getElementById(id).querySelectorAll('input,select,button')];
+      return els.length > 0 && els.every(e => !e.disabled);
+    }));
+  ok('every export and both halves of save and load are live',
+    EXPORT_IDS.every(id => !hl.$(id).disabled));
+  ok('viewing the layout still works', (() => {
+    const dead = VIEWING_IDS.filter(id => hl.$(id).disabled);
+    return dead.length === 0 || (console.log('        dead: ' + dead.join(',')), false);
+  })());
+  ok('the density curve can be dragged', !hl.doc.body.classList.contains('retired'));
+  ok('clicking an export issues a file', (() => {
+    hl.win.__downloads = [];
+    hl.$('expCsv').click();
+    return hl.win.__downloads.some(n => /\.csv$/.test(n));
+  })());
+  ok('the sidebar carries the live wording, not the retired wording', (() => {
+    const t = hl.$('exportNote').textContent;
+    return !/no longer issued/.test(t) && /CNC/.test(t);
+  })());
+  /* The decisive one. encodeState drops the panels from the blob whenever they
+     match DRAWING_PANELS, so every link already issued carries no geometry at
+     all and leans on the served page for it. Serve a build whose defaults have
+     drifted and those links draw a different wall, with no error to show for
+     it. The same blob at defaults is what makes the swap safe. */
+  ok('defaults identical to the retired build, so an issued link is unaffected',
+    hl.ev('encodeState()') === hr.ev('encodeState()'));
+  ok('no errors thrown booting the working build', hl.errors.length === 0, hl.errors.join(' | '));
 
   /* ---------------------------------------------------------------- */
   group('console');

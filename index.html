@@ -174,6 +174,9 @@ input[type=range]:hover::-moz-range-thumb{background:var(--accent)}
 #retiredBar a{color:#f0d9b8;text-decoration:underline;text-underline-offset:2px}
 #retiredBar a:hover{color:#fff}
 body.present #retiredBar{display:none}
+/* the banner and the sidebar note are filled by lock(). An unlocked build
+   never runs it, so they would otherwise sit there as empty furniture. */
+body:not(.retired) #retiredBar,body:not(.retired) #retiredNote{display:none}
 
 /* every control that used to change the setting out is disabled, so it has to
    read as switched off on purpose rather than broken */
@@ -501,8 +504,8 @@ body.present header{display:none}
       <button class="btn" id="loadCfg">Load setup</button>
     </div>
     <input type="file" id="cfgFile" accept=".json" style="display:none">
-    <p class="hint">Documents are no longer issued from this page. The PDF, SVG, CSV and preview are switched off, as is saving and loading a setup. For a set of drawings against this or any other configuration, write to <a href="mailto:contact@archieapa.com" style="color:var(--text-dim)">contact@archieapa.com</a>.</p>
-    <p class="hint">The link still works and still carries every setting including the seed, so whoever opens it lands on exactly what you are looking at, rendered at their own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> to open it with the controls hidden.</p>
+    <p class="hint" id="exportNote">CSV gives per panel coordinates measured from the bottom left corner of each panel, ready for setting out or CNC. The preview SVG carries the night colours and the twinkle animation, so it plays in any browser.</p>
+    <p class="hint" id="linkNote">The link carries every setting including the seed, so whoever opens it lands on exactly what you are looking at, rendered at their own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> to open it with the controls hidden.</p>
   </div>
 
   <div class="grp credit">
@@ -601,13 +604,36 @@ const DISCLAIMER = 'This layout is produced by a setting out tool and is issued 
 
 /* Retirement. The page stays up so that every link already issued still opens
    on the configuration it carries, but nothing can be changed and no document
-   comes off it. One wording, shared by the banner and the sidebar. */
+   comes off it. One wording, shared by the banner and the sidebar.
+
+   RETIRED is the one switch that separates the two builds of this file. main
+   is the retired build, served from GitHub Pages at the URL every issued link
+   carries; the working branch is this same file with the switch set to false,
+   ready to be served in its place. Holding the difference to a single token is
+   the point: encodeState drops the panels from the blob whenever they match
+   DRAWING_PANELS, so a build whose defaults had drifted would draw a different
+   wall from an old link and give no sign of it. */
+const RETIRED = true;
+
 const RETIRED_DATE = '14 August 2026';
 const CONTACT = 'contact@archieapa.com';
 const RETIRED_NOTE = 'This tool was retired on ' + RETIRED_DATE + '. Links already ' +
   'issued still open on the configuration they carry and can still be viewed, shared ' +
   'and presented. Editing, exporting and saving a setup are switched off. For drawings, ' +
   'a schedule or anything further, write to ' + CONTACT + '.';
+
+/* the sidebar hints carry the live wording in the markup, so the retirement
+   text lives here with the rest of it rather than in two places */
+const RETIRED_EXPORT_NOTE =
+  'Documents are no longer issued from this page. The PDF, SVG, CSV and preview ' +
+  'are switched off, as is saving and loading a setup. For a set of drawings ' +
+  'against this or any other configuration, write to ' +
+  '<a href="mailto:' + CONTACT + '" style="color:var(--text-dim)">' + CONTACT + '</a>.';
+const RETIRED_LINK_NOTE =
+  'The link still works and still carries every setting including the seed, so ' +
+  'whoever opens it lands on exactly what you are looking at, rendered at their ' +
+  'own screen resolution. Add <span style="font-family:var(--mono)">&amp;present</span> ' +
+  'to open it with the controls hidden.';
 
 /* Creation Gulf identity, traced from images/CG Black.svg. Embedded rather than
    linked so index.html stays a single self contained file. Three gradient marks
@@ -2446,6 +2472,9 @@ function off(el) {
 }
 
 function lockRows() {
+  /* the four draw*Rows call this unconditionally, so the switch is honoured
+     here rather than at each call site: a fifth table still just calls it */
+  if (!RETIRED) return;
   FROZEN_ROWS.forEach(id => {
     const host = $(id);
     if (host) [].forEach.call(host.querySelectorAll('input,select,button'), off);
@@ -2465,6 +2494,8 @@ function lock() {
     'viewed, shared and presented. Editing, exporting and saving a setup are switched ' +
     'off.</span>' + mailto(CONTACT);
   $('retiredNote').innerHTML = mailto(RETIRED_NOTE);
+  $('exportNote').innerHTML = RETIRED_EXPORT_NOTE;
+  $('linkNote').innerHTML = RETIRED_LINK_NOTE;
 
   FROZEN.forEach(id => off($(id)));
   lockRows();
@@ -2664,7 +2695,7 @@ function init() {
   updateReadouts();
 
   /* last, so it catches the rows readHash may have rebuilt */
-  lock();
+  if (RETIRED) lock();
 }
 
 init();
